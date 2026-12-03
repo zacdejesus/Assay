@@ -10,17 +10,43 @@ someone recorded it.
 
 Assay records what the model answered, replays it offline, and tells you what changed.
 
-> 🚧 **Status: early.** The M0 spike is done and its findings are below. M1 is in progress:
-> `FakeModel`, `AvailabilityScript`, an [example app](#example-app) and a first version of
-> [`Cassette`](#cassette) exist; the drift report doesn't yet.
+**On 2026-12-03 it caught Apple changing the model behind Private Cloud Compute, with no OS
+update.** The tapes of [Examples/PickTwo](Examples/PickTwo) were recorded on 2026-11-23; asked
+again ten days later, from a Mac that hadn't been updated and from an iPhone, the same 12
+requests got answers from a new server build:
+
+| | Recorded 2026-11-23 | Asked again 2026-12-03 |
+|---|---|---|
+| PCC server build | `6B85` | `6C319.1` |
+| `instruct_server_v2.fm_api` asset | `generic_11.170003.18` | `generic_11.230020.19` |
+| Same two items picked | | 11 of 12 (the 12th: another right answer) |
+| Label shown to the user changed | | 12 of 12 ("Pull day" → "Pull Day", "Legs day" → "Legs & Abs") |
+
+No test failed and nothing in the app or the OS changed: the tapes still replay as recorded. Only
+asking the model again shows the change, and only a tape says what it answered before. The
+reports and what they mean: [Examples/PickTwo](Examples/PickTwo#private-cloud-compute-changed-with-no-os-update).
+
+## Install
+
+Swift Package Manager, OS 27 and Xcode 27:
+
+```swift
+.package(url: "https://github.com/zacdejesus/Assay.git", from: "0.3.0")
+```
+
+Add `Assay` to your test target only: the app itself never imports it.
 
 ## The problem
 
 You ship a feature built on Apple's `FoundationModels`. Then:
 
-- **The model changes under you.** Apple ships new model assets with its updates, and the assets
-  carry their own version numbers, separate from the OS build (see
-  [what M0 found](#what-m0-found)). Nothing tells you that your prompts now behave differently.
+- **The model changes under you.** Apple ships new on-device model assets with its OS updates,
+  with version numbers of their own, separate from the OS build. Private Cloud Compute's model
+  changes on Apple's servers, with no update at all. Nothing tells you that your prompts now
+  behave differently.
+- **Each device has its own model.** An iPhone 15 Pro on iOS 27.2.1 runs different on-device
+  assets than an M4 Mac on macOS 27.2.1, and answers the same requests differently. What you
+  check on your Mac isn't what your users' phones run.
 - **Tests that call the real model are slow and non-deterministic**, and they only run on a
   machine with Apple Intelligence.
 - **Apple's `Evaluations` framework needs a live model**, so the same limits apply to your evals.
@@ -28,33 +54,14 @@ You ship a feature built on Apple's `FoundationModels`. Then:
 ## The design
 
 - **Cassettes.** Record the real model's answers once, with provenance (OS build, model asset
-  IDs, generation options). Commit the tape. Replay it deterministically anywhere.
-- **Drift report.** After a model update, re-run the suite live and compare it with the last
-  recording: "37 unchanged, 3 flipped to fail, 1 flipped to pass", with diffs.
+  IDs, generation options). Commit the tape. Replay it deterministically anywhere, CI included.
+- **Drift report.** When the model may have changed, ask it the tapes' requests again and
+  compare: "37 unchanged, 3 flipped to fail, 1 flipped to pass", with the before and after.
 - **On top of Apple's frameworks, not instead of them.** Assay builds on the `LanguageModel`
   protocol (OS 27) and feeds Apple's `Evaluations`. It doesn't bring its own provider
   abstraction, matchers or judge.
 
 The reasoning is in [docs/decisions/0001-positioning.md](docs/decisions/0001-positioning.md).
-
-## What M0 found
-
-M0 was a gate: could the plan work at all with public API? Three answers, all with tests or
-SDK evidence in [docs/notes/foundationmodels.md](docs/notes/foundationmodels.md).
-
-1. **A fake model can back a real session.** A custom `LanguageModel` drives a real
-   `LanguageModelSession` in a plain unit test, in about a millisecond. That is the replay
-   engine.
-2. **You can wrap the real model, but you can't read it there.** A custom executor can
-   forward to `SystemLanguageModel`'s executor, but the events it streams are opaque. So
-   recording happens at the session level, from `session.transcript`, and replay happens at
-   the executor level.
-3. **The model has its own version, separate from the OS.** `Transcript.Response.assetIDs`
-   names the model assets that produced an answer, and they carry their own version numbers.
-   Provenance has to store those, not only the OS build.
-
-The experiments stay in the repo as characterization tests: if a new OS changes the behaviour
-Assay depends on, the failing test names the assumption that broke.
 
 ## FakeModel
 
@@ -139,7 +146,8 @@ Guide: [docs/guides/evaluations-in-ci.md](docs/guides/evaluations-in-ci.md).
 
 ## Drift report
 
-After an OS update, ask the new model everything the tapes hold and see what changed:
+After an OS update, or whenever the model may have changed, ask it everything the tapes hold
+and see what changed:
 
 ```sh
 swift run assay drift Tests/MyTests/__Cassettes__ --report drift.md
@@ -159,11 +167,39 @@ let report = try await Drift.check(tape: cassette.url) { request, answer in
 ```
 
 The report shows the before and after of every case that isn't unchanged, and says whether
-the model assets actually differ. `--update` keeps the new answers and moves the old tape to
+the model assets actually differ. Requests recorded with random sampling and no seed are listed
+apart ("changed, randomly sampled") and don't count as changes: the same model answers them
+differently every time. `--update` keeps the new answers and moves the old tape to
 `generations/`. Design notes: [docs/decisions/0006-drift.md](docs/decisions/0006-drift.md).
 
-So far it has only been run against the same model that recorded the tapes (9 of 9
-unchanged). It hasn't seen a real model change yet.
+**Private Cloud Compute and other devices.** The `assay` command asks the on-device model of
+the Mac it runs on. Private Cloud Compute needs a signed app with its entitlement, and an iPhone
+can't run `swift test`, so [Examples/PickTwo](Examples/PickTwo) has `RecorderHost`: a small
+signed app for Mac and iOS that records PCC tapes and runs `drift ondevice` or `drift cloud`
+where it is installed. That's how the PCC change above was found.
+
+So far: macOS 27.2 → 27.2.1 kept the Mac's on-device model (9 of 9 unchanged); PCC changed
+between 2026-11-23 and 2026-12-03; the iPhone's on-device model isn't the Mac's, so a tape
+recorded on a Mac is a baseline for the Mac only.
+
+## What it builds on
+
+Before anything else, a spike (M0) checked that the plan works with public API. Three answers,
+all with tests or SDK evidence in [docs/notes/foundationmodels.md](docs/notes/foundationmodels.md).
+
+1. **A fake model can back a real session.** A custom `LanguageModel` drives a real
+   `LanguageModelSession` in a plain unit test, in about a millisecond. That is the replay
+   engine.
+2. **You can wrap the real model, but you can't read it there.** A custom executor can
+   forward to `SystemLanguageModel`'s executor, but the events it streams are opaque. So
+   recording happens at the session level, from `session.transcript`, and replay happens at
+   the executor level.
+3. **The model has its own version, separate from the OS.** `Transcript.Response.assetIDs`
+   names the model assets that produced an answer, and they carry their own version numbers.
+   Provenance has to store those, not only the OS build.
+
+The experiments stay in the repo as characterization tests: if a new OS changes the behaviour
+Assay depends on, the failing test names the assumption that broke.
 
 ## Examples
 
@@ -175,7 +211,8 @@ Apple Intelligence.
 [Examples/PickTwo](Examples/PickTwo): a feature that asks the model to pick two items that go
 together, in two domains (gym, meals), tested with tapes, an Apple `Evaluation`, drift and a live
 experiment, on-device and on Private Cloud Compute. The experiment found that the model takes
-the first category its instructions list, whatever the user's history, and what fixed it.
+the first category its instructions list, whatever the user's history, and what fixed it. Its
+drift reports, from a Mac and an iPhone, are where the PCC change was found.
 
 ## Roadmap
 
@@ -183,9 +220,9 @@ the first category its instructions list, whatever the user's history, and what 
 |---|---|---|
 | M0 | Spike: can I plug into Apple's protocol at all? | ✅ done |
 | M1 | `FakeModel` and availability simulation (v0.1) | ✅ done |
-| M2 | Cassette: record once, replay with provenance (v0.2) | in progress: text and structured output work |
-| M3 | Bridge to Apple's `Evaluations`, offline (v0.3) | in progress: an evaluation with a judge runs from tapes |
-| M4 | Drift report (v0.4) | in progress: works, not yet run across a real model change |
+| M2 | Cassette: record once, replay with provenance (v0.2) | ✅ done: text and structured output, on-device and Private Cloud Compute |
+| M3 | Bridge to Apple's `Evaluations`, offline (v0.3) | ✅ done: an evaluation with a judge runs from tapes in CI |
+| M4 | Drift report (v0.4) | works: caught its first real model change (Private Cloud Compute, 2026-12-03) |
 | M5 | Neutral comparison: on-device, Private Cloud Compute, cloud models (v0.5) | |
 
 Details, risks and "done when" for each: [docs/roadmap.md](docs/roadmap.md).
