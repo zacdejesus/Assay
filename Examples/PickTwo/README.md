@@ -38,7 +38,8 @@ swift run --package-path ../.. assay drift Tests/PickTwoTests/__Cassettes__/rand
 | `Tests/PickTwoTests/TapeTests.swift` | The recommended setup from tapes: on-device, PCC, and random sampling |
 | `Tests/PickTwoTests/EvaluationTests.swift` | The same as an Apple `Evaluation`, with code metrics |
 | `Tests/PickTwoTests/Experiment.swift` | The live experiment below |
-| `RecorderHost/` | A small signed Mac app that records the PCC tapes |
+| `RecorderHost/` | A small signed app, for Mac and iOS, that records the PCC tapes and runs drift where `swift test` can't |
+| `drift-reports/` | Drift reports from real runs, one folder per date |
 
 The recommended setup: **code chooses the category, and the schema copies each item's name
 before its suggestions.**
@@ -107,8 +108,8 @@ that entitlement. It records one tape per case into `Tests/PickTwoTests/__Casset
 3. Build and run:
    ```sh
    cd RecorderHost
-   xcodebuild -scheme RecorderHost -derivedDataPath build -allowProvisioningUpdates \
-     -allowProvisioningDeviceRegistration build
+   xcodebuild -scheme RecorderHost -destination 'platform=macOS' -derivedDataPath build \
+     -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
    build/Build/Products/Debug/RecorderHost.app/Contents/MacOS/RecorderHost
    ```
    The first build registers your Mac as a device in your account.
@@ -117,3 +118,76 @@ The PCC tapes record PCC's own model version (`instruct_server_v2` asset IDs, th
 build): it can change on Apple's servers with no update on your Mac. In this run PCC answered
 every case with a coherent pair of the due category; that's the recommended setup, so it says
 little about PCC on its own.
+
+## Drift on an iPhone
+
+`swift test` can't run on a physical iPhone: a SwiftPM test target needs a host app there. So
+`RecorderHost` also builds for iOS, carries the tapes in its bundle, and has a drift mode:
+
+```
+RecorderHost drift ondevice   # the on-device tapes, against this device's model
+RecorderHost drift cloud      # the cloud- tapes, against Private Cloud Compute
+```
+
+On a Mac, pass the same arguments to the binary above; it writes `drift-ondevice.md` or
+`drift-cloud.md` to the current directory. On an iPhone or iPad (`<device>` is a name or
+UDID from `xcrun devicectl list devices`, `<bundle id>` is your `RECORDER_BUNDLE_ID`):
+
+```sh
+cd RecorderHost
+xcodebuild -scheme RecorderHost -destination 'platform=iOS,id=<device>' -derivedDataPath build \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+xcrun devicectl device install app --device <device> build/Build/Products/Debug-iphoneos/RecorderHost.app
+xcrun devicectl device process launch --device <device> --console --terminate-existing <bundle id> drift ondevice
+xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
+  --domain-identifier <bundle id> --source Documents/drift-ondevice.md --destination drift-ondevice.md
+```
+
+Launched with arguments, the app runs that job, prints it to the console and exits. Opened by
+hand, it shows a button per job and the report on screen. The phone has to be unlocked. Without
+arguments on iOS, recording writes the tapes to `Documents/__Cassettes__`; copy them off the
+same way.
+
+**First run, iPhone 15 Pro on iOS 27.2.1 (24B156), 2026-12-03:** the iPhone's on-device model is
+not the Mac's. Its assets are `instruct_3b … 14.1000.0.13.103387` (no `generic_sparse` variant);
+the Mac's tapes have `16.1000.0.13.103404`. All 24 on-device cases changed, and in all 24 the
+model picked the same two items (4 only in lower case). What changed is the wording: longer
+labels ("Push day: chest and shoulders" for "Push Training"), other suggestions, and 47% more
+output tokens (2428 → 3568). A tape recorded on a Mac is a baseline for the Mac's model, not
+for every device's: to see what an iOS update changes on an iPhone, record that iPhone's own
+tapes first. Report: [drift-reports/2026-12-03/ondevice-iphone.md](drift-reports/2026-12-03/ondevice-iphone.md).
+
+## Private Cloud Compute changed, with no OS update
+
+On 2026-12-03, `RecorderHost drift cloud` found that the model behind Private Cloud Compute had
+changed on Apple's servers since the `cloud-` tapes were recorded (2026-11-23):
+
+| | Tapes (2026-11-23) | 2026-12-03 |
+|---|---|---|
+| Server build | `6B85` | `6C319.1` |
+| `instruct_server_v2.base_zap` | `generic_11.3.0` | `generic_11.13.0` |
+| `instruct_server_v2.fm_api` | `generic_11.170003.18` | `generic_11.230020.19` |
+
+The OS didn't cause it. The same check from the Mac (macOS 27.2.1, 26B131, not updated since the
+tapes) and from an iPhone 15 Pro (iOS 27.2.1, 24B156) got the same server build and the same 12
+answers, word for word; the reports differ only in timing.
+
+What changed, over the 12 cases:
+
+- **The picks held in 11.** `gym-all-fresh` went from Chest + Triceps to Chest + Shoulders: both
+  push, and that case has no history, so both are right.
+- **The labels changed in all 12.** Title case ("Push day" → "Push Day"), the items named
+  ("Legs day" → "Legs & Abs", "Japanese staples" → "Japanese Rice and Miso"), and "pair" dropped
+  ("Mexican pair" → "Mexican").
+- **Output tokens: 1214 → 1278 (+5%).**
+
+For a feature that shows the label to users, that is a visible change nobody shipped. Nothing
+in the app or the OS changed, and no test failed: the tapes still replay as recorded. Only
+asking the model again shows it, and only a tape says what it answered before.
+
+The check has no pass criterion yet, so every case is "changed"; with one (two items of the
+same category), these would be changes that still pass. The tapes have not been updated: they
+still hold the `6B85` answers.
+
+Reports: [cloud-iphone.md](drift-reports/2026-12-03/cloud-iphone.md),
+[cloud-mac.md](drift-reports/2026-12-03/cloud-mac.md).
