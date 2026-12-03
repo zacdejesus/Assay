@@ -53,9 +53,10 @@ structured output (decision 0005), from the on-device model and from Private Clo
 done: Apple's `Evaluations` runs from tapes in CI (`docs/guides/evaluations-in-ci.md`).
 `Examples/PickTwo` exercises all of it.
 
-M4 (drift, decision 0006, accepted) works and is waiting for a real model change, its "done
-when". macOS 27.2 → 27.2.1 kept the on-device model. The first change will probably come from
-PCC, whose model can change on Apple's servers with no OS update: checking it means running
-`Drift.check(tape:on: PrivateCloudComputeLanguageModel())` inside a signed app.
-`Examples/PickTwo/RecorderHost` records PCC but has no drift mode yet, and the `assay` command
-only asks the on-device model. After every OS update: `scripts/test.sh after-update`.
+M4 (drift, decision 0006, accepted) works and has seen its first real model change: Private
+Cloud Compute's server build went from `6B85` to `6C319.1` between 2026-11-23 and 2026-12-03,
+with no OS update. `Examples/PickTwo/RecorderHost` is a signed app for Mac and iOS that records
+PCC and runs `drift ondevice` / `drift cloud` (reports in `Examples/PickTwo/drift-reports/`).
+The iPhone's on-device model isn't the Mac's, so Mac tapes are a baseline for the Mac only. The
+`assay` command only asks the on-device model of the Mac it runs on. After every OS update:
+`scripts/test.sh after-update`.

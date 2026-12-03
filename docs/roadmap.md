@@ -274,11 +274,15 @@ a tool whose job is exposing its own model's regressions. That's the moat.
 **Done when:** after an OS update I run one command and get "37 unchanged, 3 flipped to
 fail, 1 flipped to pass", with diffs, and the CI gate fails on the 3.
 
-**Status (2026-11-23):** everything above is built; what's missing is a real model change.
-macOS 27.2 → 27.2.1 kept the on-device model. Private Cloud Compute is the likelier first
-change: its model is versioned on Apple's servers (its tapes record `instruct_server_v2`
-asset IDs) and can change with no OS update. Next step: a drift mode in
-`Examples/PickTwo/RecorderHost`, run every so often against the PCC tapes.
+**Status (2026-12-03):** everything above is built, and it has seen its first real model
+change. Private Cloud Compute went from server build `6B85` to `6C319.1` between 2026-11-23
+and 2026-12-03, with no OS update: `RecorderHost drift cloud`, from a Mac and from an iPhone,
+found all 12 PickTwo cases changed, 11 with the same picks and every label reworded
+([Examples/PickTwo](../Examples/PickTwo/README.md#private-cloud-compute-changed-with-no-os-update)).
+`RecorderHost` now builds for iOS too, so drift also runs on an iPhone, whose on-device model
+isn't the Mac's. Still open before calling M4 done: a pass criterion for PickTwo's drift (so a
+change reads as "changed, still passes" or "flipped to fail"), and a way to update the PCC tapes
+that keeps the old generation.
 
 **Traps**
 - Calling every wording change a regression. Drift that still passes is information, not
