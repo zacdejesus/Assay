@@ -6,6 +6,8 @@ All notable changes to Assay are documented here. The format is loosely based on
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 - Project foundation: README, MIT license, `.gitignore`, and the AI working
   agreement (`CLAUDE.md`).
