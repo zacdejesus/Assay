@@ -5,7 +5,7 @@ import CryptoKit
 import Foundation
 import FoundationModels
 
-let assayVersion = "0.2.0-dev"
+let assayVersion = "0.3.0"
 
 /// The file on disk.
 struct Tape: Codable, Sendable {
