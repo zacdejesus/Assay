@@ -31,7 +31,7 @@ reports and what they mean: [Examples/PickTwo](Examples/PickTwo#private-cloud-co
 Swift Package Manager, OS 27 and Xcode 27:
 
 ```swift
-.package(url: "https://github.com/zacdejesus/Assay.git", from: "0.3.0")
+.package(url: "https://github.com/zacdejesus/Assay.git", from: "0.4.0")
 ```
 
 Add `Assay` to your test target only: the app itself never imports it.
@@ -126,8 +126,9 @@ no model, no Apple Intelligence, the same answer every time, in CI too.
 - **Provenance:** each answer is stored with the model assets and system version that
   produced it. A tape is a snapshot of one model, and says which.
 
-In `Package.swift`, add `exclude: ["__Cassettes__"]` to the test target. Not stored yet: tools,
-attachments and streaming shape. Design notes:
+In `Package.swift`, add `exclude: ["__Cassettes__"]` to the test target, and create the folder
+(`mkdir Tests/MyTests/__Cassettes__`): until it exists, SwiftPM warns "Invalid Exclude". Not
+stored yet: tools, attachments and streaming shape. Design notes:
 [docs/decisions/0005-cassette.md](docs/decisions/0005-cassette.md).
 
 ## Apple's Evaluations, in CI
