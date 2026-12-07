@@ -1,0 +1,134 @@
+{
+  "assay" : "0.3.0",
+  "interactions" : [
+    {
+      "key" : "2a9e3797e292404246a0604e4c336ada264c0c434d8f4d4351a564f7f40b0f69",
+      "provenance" : {
+        "assetIDs" : [
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft_14.1000.81620.13.205102,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_14.1000.0.13.103387,0",
+          "com.apple.fm.language.instruct_3b.tokenizer_14.1000.0.13.205100,0"
+        ],
+        "recordedAt" : "2026-12-07T14:22:40Z",
+        "sampling" : {
+          "mode" : "greedy"
+        },
+        "seconds" : 4.186,
+        "systemVersion" : "Version 27.2.1 (Build 24B156)"
+      },
+      "request" : {
+        "history" : [
+
+        ],
+        "instructions" : "You plan a home-cooked dinner.\nFrom the numbered list of AVAILABLE ingredients, choose EXACTLY 2 that belong to the same cuisine (italian: pasta, tomatoes, basil, mozzarella; mexican: tortillas, black beans, avocado, lime; japanese: rice, nori, tofu, miso).\nRefer to each one by its index.\nFor each chosen ingredient, list 3 dishes of that cuisine built around that ingredient.",
+        "options" : {
+          "includeSchemaInPrompt" : true,
+          "maximumResponseTokens" : 512,
+          "sampling" : {
+            "mode" : "greedy"
+          }
+        },
+        "prompt" : "Available ingredients: 0=Pasta, 1=Tomatoes\n\nWhich two ingredients should I cook with tonight, with 3 dishes for each?",
+        "schema" : {
+          "$defs" : {
+            "NamedPick" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "details" : {
+                  "description" : "Three suggestions for this item",
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "maxItems" : 3,
+                  "minItems" : 3,
+                  "type" : "array"
+                },
+                "index" : {
+                  "description" : "Index of the chosen item in the numbered list",
+                  "type" : "integer"
+                },
+                "name" : {
+                  "description" : "The chosen item's name, copied exactly as it appears in the list",
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "index",
+                "name",
+                "details"
+              ],
+              "title" : "NamedPick",
+              "type" : "object",
+              "x-order" : [
+                "index",
+                "name",
+                "details"
+              ]
+            }
+          },
+          "additionalProperties" : false,
+          "properties" : {
+            "label" : {
+              "description" : "Short label that describes the two chosen items",
+              "type" : "string"
+            },
+            "picks" : {
+              "description" : "Exactly 2 items from the numbered list that go together",
+              "items" : {
+                "$ref" : "#/$defs/NamedPick"
+              },
+              "maxItems" : 2,
+              "minItems" : 2,
+              "type" : "array"
+            },
+            "reason" : {
+              "description" : "One short sentence on why these two",
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "picks",
+            "label",
+            "reason"
+          ],
+          "title" : "NameFirstAnswer",
+          "type" : "object",
+          "x-order" : [
+            "picks",
+            "label",
+            "reason"
+          ]
+        }
+      },
+      "response" : {
+        "json" : {
+          "label" : "Pasta and Tomatoes: Italian classics",
+          "picks" : [
+            {
+              "details" : [
+                "Spaghetti carbonara",
+                "Lasagna",
+                "Pasta primavera"
+              ],
+              "index" : 0,
+              "name" : "Pasta"
+            },
+            {
+              "details" : [
+                "Tomato bruschetta",
+                "Pasta with tomato sauce",
+                "Caprese salad"
+              ],
+              "index" : 1,
+              "name" : "Tomatoes"
+            }
+          ],
+          "reason" : "Both ingredients are staples of Italian cuisine, making them a perfect pairing."
+        },
+        "outputTokens" : 151
+      }
+    }
+  ],
+  "machine" : "D83AP",
+  "version" : 1
+}

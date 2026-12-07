@@ -6,6 +6,28 @@ All notable changes to Assay are documented here. The format is loosely based on
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### Added
+- `Examples/PickTwo`: a pass criterion for drift (`Criterion.passes`), the same rule as the tape
+  tests (two picks of the offered list, of one category, three suggestions each). Wording is not
+  checked, so a reworded answer is "changed", and a broken one "flipped to fail".
+- `RecorderHost drift … --update` (Mac): keeps the new answers, and the old tapes under
+  `generations/` when the model changed. `RecorderHost record ondevice` (iOS) records a device's
+  own on-device tapes into `__Cassettes__/devices/<model identifier>`, which `drift ondevice` on
+  that device then uses instead of the Mac's.
+- The iPhone 15 Pro's own on-device tapes (`devices/iPhone16,1`, iOS 27.2.1): a baseline for the
+  next iOS update. RecorderHost keeps the phone from auto-locking while a job runs.
+- PickTwo's PCC tapes now hold `6C319.1`'s answers; `6B85`'s are kept under `generations/`, and a
+  test compares every older generation with the current tape (12 changed, 0 flipped to fail).
+
+### Fixed
+- A generation from Private Cloud Compute, whose provenance has only a server build ("6B85"),
+  was archived as `unknown-<digest>.json`; it is now `6B85-<digest>.json`.
+
+_M4 (drift) is complete: it caught a real model change in Private Cloud Compute and judges it
+with a pass criterion. The core (M0–M4) is done._
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

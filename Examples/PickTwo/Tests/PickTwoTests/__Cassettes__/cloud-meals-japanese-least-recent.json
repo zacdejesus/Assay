@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "2f075befff059fadc5586cacc5a6f83e375885e656b8bf3ce89ed1e7f98008a4",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:12Z",
+        "recordedAt" : "2026-12-07T10:28:07Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.251,
-        "systemVersion" : "6B85"
+        "seconds" : 1.132,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,30 +101,30 @@
       },
       "response" : {
         "json" : {
-          "label" : "Japanese staples",
+          "label" : "Japanese Rice and Miso",
           "picks" : [
             {
               "details" : [
                 "Sushi rolls with seasoned rice",
-                "Rice bowl with grilled fish",
-                "Rice porridge with vegetables"
+                "Japanese rice bowl with grilled fish",
+                "Rice porridge with pickled vegetables"
               ],
               "index" : 0,
               "name" : "Rice"
             },
             {
               "details" : [
-                "Miso soup with tofu",
-                "Miso-glazed salmon",
-                "Miso ramen with noodles"
+                "Miso soup with seaweed and tofu",
+                "Miso-glazed grilled eggplant",
+                "Miso-marinated salmon"
               ],
               "index" : 1,
               "name" : "Miso"
             }
           ],
-          "reason" : "Both are core Japanese ingredients that anchor traditional dishes."
+          "reason" : "Rice and miso are foundational ingredients in Japanese cuisine, complementing each other in traditional dishes."
         },
-        "outputTokens" : 107
+        "outputTokens" : 119
       }
     }
   ],

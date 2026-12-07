@@ -5,7 +5,7 @@ import CryptoKit
 import Foundation
 import FoundationModels
 
-let assayVersion = "0.3.0"
+let assayVersion = "0.4.0"
 
 /// The file on disk.
 struct Tape: Codable, Sendable {
@@ -104,13 +104,20 @@ struct Tape: Codable, Sendable {
     }
 
     /// A short name for the model that produced the tape, usable in a file name:
-    /// "27.2-26B123-1a2b3c4d" (system version, build, digest of the asset IDs).
+    /// "27.2-26B123-1a2b3c4d" (system version, build, digest of the asset IDs). Private Cloud
+    /// Compute reports only its server build ("6B85"), which is used as it is: "6B85-1a2b3c4d".
     var generationLabel: String {
         guard let provenance = interactions.first?.provenance else { return "empty" }
         var label = "unknown"
-        if let version = provenance.systemVersion,
-           let match = version.firstMatch(of: /Version ([0-9.]+) \(Build ([0-9A-Za-z]+)\)/) {
-            label = "\(match.1)-\(match.2)"
+        if let version = provenance.systemVersion {
+            if let match = version.firstMatch(of: /Version ([0-9.]+) \(Build ([0-9A-Za-z]+)\)/) {
+                label = "\(match.1)-\(match.2)"
+            } else {
+                // Anything else, made safe for a file name.
+                let safe = version.map { $0.isLetter || $0.isNumber || $0 == "." ? String($0) : "-" }.joined()
+                    .split(separator: "-").joined(separator: "-")
+                if !safe.isEmpty { label = safe }
+            }
         }
         let digest = SHA256.hash(data: Data(provenance.assetIDs.joined(separator: "\n").utf8))
         return label + "-" + digest.prefix(4).map { String(format: "%02x", $0) }.joined()

@@ -15,7 +15,7 @@ struct HostView: View {
     @State private var running: Job?
     @State private var lastReport: URL?
 
-    private let jobs: [Job] = [.drift(.onDevice), .drift(.cloud), .record]
+    private let jobs: [Job] = [.drift(.onDevice), .drift(.cloud), .recordOnDevice, .record]
 
     var body: some View {
         NavigationStack {
@@ -45,6 +45,8 @@ struct HostView: View {
                 exit(2)
             }
             running = job
+            // A job takes minutes; if the phone auto-locks, iOS stops the app halfway.
+            UIApplication.shared.isIdleTimerDisabled = true
             await job.run()
             exit(0)
         }
@@ -52,9 +54,11 @@ struct HostView: View {
 
     private func start(_ job: Job) {
         running = job
+        UIApplication.shared.isIdleTimerDisabled = true
         Task {
             lastReport = await job.run()
             running = nil
+            UIApplication.shared.isIdleTimerDisabled = false
         }
     }
 }

@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "3ab63417a48002e42d62cf4016a78ce1cdb71e4d84be3a328cebcafb07d1f9b9",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:16Z",
+        "recordedAt" : "2026-12-07T10:28:11Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.266,
-        "systemVersion" : "6B85"
+        "seconds" : 1.341,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,30 +101,30 @@
       },
       "response" : {
         "json" : {
-          "label" : "Japanese pair",
+          "label" : "Japanese Cuisine",
           "picks" : [
             {
               "details" : [
-                "Tofu steak with ginger glaze",
-                "Mapo tofu",
-                "Tofu and vegetable stir-fry"
+                "Agedashi Tofu (crispy tofu in dashi broth)",
+                "Mapo Tofu (spicy tofu with minced meat)",
+                "Tofu Nasu Dengaku (grilled tofu and eggplant with miso glaze)"
               ],
               "index" : 0,
               "name" : "Tofu"
             },
             {
               "details" : [
-                "Miso soup with seaweed",
-                "Miso-glazed salmon",
-                "Miso ramen"
+                "Miso Soup with seaweed and scallions",
+                "Miso-Glazed Black Cod",
+                "Miso Ramen with pork and egg"
               ],
               "index" : 1,
               "name" : "Miso"
             }
           ],
-          "reason" : "Both are core Japanese ingredients that complement each other in traditional dishes."
+          "reason" : "Tofu and Miso are both foundational ingredients in Japanese cooking."
         },
-        "outputTokens" : 105
+        "outputTokens" : 139
       }
     }
   ],

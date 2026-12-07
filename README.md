@@ -222,7 +222,7 @@ drift reports, from a Mac and an iPhone, are where the PCC change was found.
 | M1 | `FakeModel` and availability simulation (v0.1) | ✅ done |
 | M2 | Cassette: record once, replay with provenance (v0.2) | ✅ done: text and structured output, on-device and Private Cloud Compute |
 | M3 | Bridge to Apple's `Evaluations`, offline (v0.3) | ✅ done: an evaluation with a judge runs from tapes in CI |
-| M4 | Drift report (v0.4) | works: caught its first real model change (Private Cloud Compute, 2026-12-03) |
+| M4 | Drift report (v0.4) | done: caught a real model change (Private Cloud Compute, 2026-12-03), judged with a pass criterion |
 | M5 | Neutral comparison: on-device, Private Cloud Compute, cloud models (v0.5) | |
 
 Details, risks and "done when" for each: [docs/roadmap.md](docs/roadmap.md).

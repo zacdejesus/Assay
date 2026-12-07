@@ -227,6 +227,15 @@ struct DriftTests {
         #expect(try Tape.read(from: archived).interactions[0].response.text == "old")
     }
 
+    /// Private Cloud Compute reports its server build alone, not "Version … (Build …)".
+    @Test("A generation from Private Cloud Compute is named after its server build")
+    func generationLabelForServerBuild() {
+        #expect(Self.tape(system: "6B85", assets: ["m"], answer: "a").generationLabel.hasPrefix("6B85-"))
+        #expect(Self.tape(system: "6C319.1", assets: ["m"], answer: "a").generationLabel.hasPrefix("6C319.1-"))
+        #expect(Self.tape(system: "a/b c", assets: ["m"], answer: "a").generationLabel.hasPrefix("a-b-c-"))
+        #expect(Self.tape(system: "//", assets: ["m"], answer: "a").generationLabel.hasPrefix("unknown-"))
+    }
+
     @Test("The report says whether the model assets differ")
     func modelChangedFlag() throws {
         let scratch = Scratch()

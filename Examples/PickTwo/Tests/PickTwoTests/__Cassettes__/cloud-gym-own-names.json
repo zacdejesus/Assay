@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "7c607edf9bdd7d4c1d892f37dc8885c7386f52bd425aefdb3e48e2d3edc445de",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:10Z",
+        "recordedAt" : "2026-12-07T10:28:04Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.181,
-        "systemVersion" : "6B85"
+        "seconds" : 1.031,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,13 +101,13 @@
       },
       "response" : {
         "json" : {
-          "label" : "Legs day",
+          "label" : "Legs & Core",
           "picks" : [
             {
               "details" : [
-                "Barbell back squat",
-                "Leg press",
-                "Leg extension"
+                "Leg extension",
+                "Leg curl",
+                "Seated calf raise"
               ],
               "index" : 0,
               "name" : "Legs"
@@ -116,15 +116,15 @@
               "details" : [
                 "Hanging leg raise",
                 "Ab wheel rollout",
-                "Plank"
+                "Weighted crunch"
               ],
               "index" : 1,
               "name" : "Core"
             }
           ],
-          "reason" : "Both belong to the legs training day category."
+          "reason" : "Both belong to the Legs training day, focusing on lower body and midsection."
         },
-        "outputTokens" : 93
+        "outputTokens" : 99
       }
     }
   ],

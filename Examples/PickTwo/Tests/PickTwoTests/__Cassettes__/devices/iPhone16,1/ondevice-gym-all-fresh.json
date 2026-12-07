@@ -1,0 +1,134 @@
+{
+  "assay" : "0.3.0",
+  "interactions" : [
+    {
+      "key" : "bda38187a62ea6fd228e7658ddb4a2c6582c30e33d39a04b3e1e15e8dfd3c5c3",
+      "provenance" : {
+        "assetIDs" : [
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft_14.1000.81620.13.205102,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_14.1000.0.13.103387,0",
+          "com.apple.fm.language.instruct_3b.tokenizer_14.1000.0.13.205100,0"
+        ],
+        "recordedAt" : "2026-12-07T14:22:16Z",
+        "sampling" : {
+          "mode" : "greedy"
+        },
+        "seconds" : 5.829,
+        "systemVersion" : "Version 27.2.1 (Build 24B156)"
+      },
+      "request" : {
+        "history" : [
+
+        ],
+        "instructions" : "You plan a gym session.\nFrom the numbered list of AVAILABLE muscle groups, choose EXACTLY 2 that belong to the same kind of training day (push: chest, shoulders, triceps; pull: back, biceps, forearms; legs: legs, glutes, calves, abs, core).\nRefer to each one by its index.\nFor each chosen group, list 3 exercises that train that group and no other.",
+        "options" : {
+          "includeSchemaInPrompt" : true,
+          "maximumResponseTokens" : 512,
+          "sampling" : {
+            "mode" : "greedy"
+          }
+        },
+        "prompt" : "Available muscle groups: 0=Chest, 1=Shoulders, 2=Triceps\n\nWhich two groups should I train today, with 3 exercises for each?",
+        "schema" : {
+          "$defs" : {
+            "NamedPick" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "details" : {
+                  "description" : "Three suggestions for this item",
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "maxItems" : 3,
+                  "minItems" : 3,
+                  "type" : "array"
+                },
+                "index" : {
+                  "description" : "Index of the chosen item in the numbered list",
+                  "type" : "integer"
+                },
+                "name" : {
+                  "description" : "The chosen item's name, copied exactly as it appears in the list",
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "index",
+                "name",
+                "details"
+              ],
+              "title" : "NamedPick",
+              "type" : "object",
+              "x-order" : [
+                "index",
+                "name",
+                "details"
+              ]
+            }
+          },
+          "additionalProperties" : false,
+          "properties" : {
+            "label" : {
+              "description" : "Short label that describes the two chosen items",
+              "type" : "string"
+            },
+            "picks" : {
+              "description" : "Exactly 2 items from the numbered list that go together",
+              "items" : {
+                "$ref" : "#/$defs/NamedPick"
+              },
+              "maxItems" : 2,
+              "minItems" : 2,
+              "type" : "array"
+            },
+            "reason" : {
+              "description" : "One short sentence on why these two",
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "picks",
+            "label",
+            "reason"
+          ],
+          "title" : "NameFirstAnswer",
+          "type" : "object",
+          "x-order" : [
+            "picks",
+            "label",
+            "reason"
+          ]
+        }
+      },
+      "response" : {
+        "json" : {
+          "label" : "Push day: chest and shoulders",
+          "picks" : [
+            {
+              "details" : [
+                "Bench press",
+                "Push-ups",
+                "Chest fly"
+              ],
+              "index" : 0,
+              "name" : "Chest"
+            },
+            {
+              "details" : [
+                "Shoulder press",
+                "Lateral raises",
+                "Front raises"
+              ],
+              "index" : 1,
+              "name" : "Shoulders"
+            }
+          ],
+          "reason" : "Both groups are part of the push training category."
+        },
+        "outputTokens" : 145
+      }
+    }
+  ],
+  "machine" : "D83AP",
+  "version" : 1
+}
