@@ -6,6 +6,8 @@ All notable changes to Assay are documented here. The format is loosely based on
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Added
 - `Examples/PickTwo`: a pass criterion for drift (`Criterion.passes`), the same rule as the tape
   tests (two picks of the offered list, of one category, three suggestions each). Wording is not
@@ -22,6 +24,9 @@ All notable changes to Assay are documented here. The format is loosely based on
 ### Fixed
 - A generation from Private Cloud Compute, whose provenance has only a server build ("6B85"),
   was archived as `unknown-<digest>.json`; it is now `6B85-<digest>.json`.
+
+_M4 (drift) is complete: it caught a real model change in Private Cloud Compute and judges it
+with a pass criterion. The core (M0–M4) is done._
 
 ## [0.3.0] - 2026-12-04
 
