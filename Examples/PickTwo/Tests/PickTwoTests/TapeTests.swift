@@ -11,11 +11,10 @@ import PickTwo
 import Testing
 
 /// What the feature promises, whichever model answered.
+/// The same rule a drift report uses (`Criterion.passes`).
 func expectGood(_ s: Suggestion, _ c: Case) {
-    #expect(s.picks.count == 2, "\(c): \(s.picks.count) picks")
-    #expect(Score.coherent(s, in: c.domain) != false, "\(c): \(s.picks.map(\.name)) don't go together")
-    #expect(Set(s.picks.map(\.name)).isSubset(of: s.offered))
-    for pick in s.picks { #expect(pick.details.count == 3, "\(c): \(pick.name) has \(pick.details.count) details") }
+    let problems = Criterion.problems(s, in: c.domain)
+    #expect(problems.isEmpty, "\(c): \(problems.joined(separator: "; "))")
 }
 
 let cassettes = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("__Cassettes__")

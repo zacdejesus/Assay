@@ -53,10 +53,14 @@ structured output (decision 0005), from the on-device model and from Private Clo
 done: Apple's `Evaluations` runs from tapes in CI (`docs/guides/evaluations-in-ci.md`).
 `Examples/PickTwo` exercises all of it.
 
-M4 (drift, decision 0006, accepted) works and has seen its first real model change: Private
-Cloud Compute's server build went from `6B85` to `6C319.1` between 2026-11-23 and 2026-12-03,
-with no OS update. `Examples/PickTwo/RecorderHost` is a signed app for Mac and iOS that records
-PCC and runs `drift ondevice` / `drift cloud` (reports in `Examples/PickTwo/drift-reports/`).
-The iPhone's on-device model isn't the Mac's, so Mac tapes are a baseline for the Mac only. The
+M4 (drift, decision 0006, accepted) is done: it caught a real model change (Private Cloud
+Compute's server build went from `6B85` to `6C319.1` between 2026-11-23 and 2026-12-03, with no
+OS update), and PickTwo judges it with a pass criterion (`Criterion.passes`): 12 changed, 0
+flipped to fail. The PCC tapes hold `6C319.1`; `6B85` is kept under `generations/`. Next: tag
+`0.4.0`, then M5. `Examples/PickTwo/RecorderHost` is a signed app for Mac and iOS that records
+PCC and runs `drift ondevice` / `drift cloud` [`--update`], and on iOS `record ondevice` into
+`__Cassettes__/devices/<model identifier>` (reports in `Examples/PickTwo/drift-reports/`).
+The iPhone's on-device model isn't the Mac's, so Mac tapes are a baseline for the Mac only; the
+iPhone 15 Pro has its own in `__Cassettes__/devices/iPhone16,1` (2026-12-07, iOS 27.2.1). The
 `assay` command only asks the on-device model of the Mac it runs on. After every OS update:
 `scripts/test.sh after-update`.

@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "fd5b4760fb3c88b680db32646f6cd30d6edb7058d164c506fe6e66ab37b61a89",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:15Z",
+        "recordedAt" : "2026-12-07T10:28:09Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.311,
-        "systemVersion" : "6B85"
+        "seconds" : 1.082,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,30 +101,30 @@
       },
       "response" : {
         "json" : {
-          "label" : "Mexican pair",
+          "label" : "Mexican",
           "picks" : [
             {
               "details" : [
-                "Chicken enchiladas wrapped in tortillas",
-                "Crispy beef tacos using tortillas",
-                "Cheese quesadillas on tortillas"
+                "Chicken enchiladas",
+                "Beef tacos",
+                "Chilaquiles"
               ],
               "index" : 0,
               "name" : "Tortillas"
             },
             {
               "details" : [
-                "Guacamole with avocado",
-                "Avocado-topped tostadas",
-                "Avocado and black bean burrito"
+                "Guacamole with tostadas",
+                "Avocado-stuffed quesadillas",
+                "Avocado and black bean tostadas"
               ],
               "index" : 1,
               "name" : "Avocado"
             }
           ],
-          "reason" : "Both ingredients are core to Mexican cuisine and complement each other in dishes."
+          "reason" : "Tortillas and avocado are both central to Mexican cuisine and pair well in shared dishes."
         },
-        "outputTokens" : 111
+        "outputTokens" : 113
       }
     }
   ],

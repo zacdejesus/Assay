@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "1c3c60e1003d8126ce00e1152c14ed0b5bb9d8d256c34773741b4ef2e4c42570",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:17Z",
+        "recordedAt" : "2026-12-07T10:28:12Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.303,
-        "systemVersion" : "6B85"
+        "seconds" : 1.252,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,30 +101,30 @@
       },
       "response" : {
         "json" : {
-          "label" : "Japanese staples",
+          "label" : "Japanese Rice and Nori",
           "picks" : [
             {
               "details" : [
-                "Sushi rolls with seasoned rice",
-                "Rice bowl with miso soup",
-                "Rice porridge with tofu"
+                "Sushi rice bowl with pickled vegetables",
+                "Japanese curry rice",
+                "Rice cooked in dashi with mushrooms"
               ],
               "index" : 0,
               "name" : "Rice"
             },
             {
               "details" : [
-                "Hand rolls wrapped in nori",
-                "Nori-topped rice bowl",
-                "Nori soup with tofu"
+                "Nori-wrapped rice balls (onigiri)",
+                "Nori-rolled sushi with fish and vegetables",
+                "Nori-topped rice bowls with miso soup"
               ],
               "index" : 1,
               "name" : "Nori"
             }
           ],
-          "reason" : "Rice and nori are both core Japanese ingredients that pair naturally in dishes."
+          "reason" : "Rice and nori are both foundational ingredients in Japanese cuisine, complementing each other in dishes like sushi and onigiri."
         },
-        "outputTokens" : 113
+        "outputTokens" : 133
       }
     }
   ],

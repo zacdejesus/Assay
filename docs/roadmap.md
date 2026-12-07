@@ -280,9 +280,11 @@ and 2026-12-03, with no OS update: `RecorderHost drift cloud`, from a Mac and fr
 found all 12 PickTwo cases changed, 11 with the same picks and every label reworded
 ([Examples/PickTwo](../Examples/PickTwo/README.md#private-cloud-compute-changed-with-no-os-update)).
 `RecorderHost` now builds for iOS too, so drift also runs on an iPhone, whose on-device model
-isn't the Mac's. Still open before calling M4 done: a pass criterion for PickTwo's drift (so a
-change reads as "changed, still passes" or "flipped to fail"), and a way to update the PCC tapes
-that keeps the old generation.
+isn't the Mac's. **Done (2026-12-07):** PickTwo's drift has a pass criterion (`Criterion.passes`, the tape tests'
+rule), so the PCC change reads as "12 changed, still passing, 0 flipped to fail".
+`RecorderHost drift cloud --update` replaced the PCC tapes with `6C319.1`'s answers and kept
+`6B85`'s under `generations/`, where a test compares them with no model. Left for me: tag
+`0.4.0`.
 
 **Traps**
 - Calling every wording change a regression. Drift that still passes is information, not

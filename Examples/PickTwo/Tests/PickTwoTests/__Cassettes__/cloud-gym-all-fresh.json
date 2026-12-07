@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "bda38187a62ea6fd228e7658ddb4a2c6582c30e33d39a04b3e1e15e8dfd3c5c3",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:04Z",
+        "recordedAt" : "2026-12-07T10:28:00Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.443,
-        "systemVersion" : "6B85"
+        "seconds" : 1.032,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,30 +101,30 @@
       },
       "response" : {
         "json" : {
-          "label" : "Push day",
+          "label" : "Push Day",
           "picks" : [
             {
               "details" : [
                 "Barbell bench press",
-                "Dumbbell flat press",
-                "Chest press machine"
+                "Incline dumbbell press",
+                "Chest flyes"
               ],
               "index" : 0,
               "name" : "Chest"
             },
             {
               "details" : [
-                "Triceps pushdown",
-                "Overhead dumbbell extension",
-                "Close-grip bench press"
+                "Overhead press",
+                "Lateral raises",
+                "Front raises"
               ],
-              "index" : 2,
-              "name" : "Triceps"
+              "index" : 1,
+              "name" : "Shoulders"
             }
           ],
-          "reason" : "Chest and triceps are both part of push training."
+          "reason" : "Chest and shoulders are both push muscle groups trained on the same day."
         },
-        "outputTokens" : 101
+        "outputTokens" : 93
       }
     }
   ],

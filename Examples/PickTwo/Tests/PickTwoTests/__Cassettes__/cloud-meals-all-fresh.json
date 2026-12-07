@@ -1,19 +1,19 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.3.0",
   "interactions" : [
     {
       "key" : "2a9e3797e292404246a0604e4c336ada264c0c434d8f4d4351a564f7f40b0f69",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.3.0",
-          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.170003.18"
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
         ],
-        "recordedAt" : "2026-11-23T18:40:11Z",
+        "recordedAt" : "2026-12-07T10:28:06Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.221,
-        "systemVersion" : "6B85"
+        "seconds" : 0.981,
+        "systemVersion" : "6C319.1"
       },
       "request" : {
         "history" : [
@@ -101,30 +101,30 @@
       },
       "response" : {
         "json" : {
-          "label" : "Italian pair",
+          "label" : "Italian",
           "picks" : [
             {
               "details" : [
-                "Spaghetti carbonara",
-                "Penne arrabbiata",
-                "Fettuccine alfredo"
+                "Spaghetti Carbonara",
+                "Penne alla Vodka",
+                "Fettuccine Alfredo"
               ],
               "index" : 0,
               "name" : "Pasta"
             },
             {
               "details" : [
-                "Tomato bruschetta",
-                "Caprese salad",
-                "Tomato basil soup"
+                "Caprese Salad",
+                "Tomato Bruschetta",
+                "Tomato Basil Soup"
               ],
               "index" : 1,
               "name" : "Tomatoes"
             }
           ],
-          "reason" : "Both are core Italian ingredients that naturally complement each other."
+          "reason" : "Pasta and tomatoes are both central to Italian cuisine."
         },
-        "outputTokens" : 103
+        "outputTokens" : 91
       }
     }
   ],

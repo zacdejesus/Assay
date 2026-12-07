@@ -71,10 +71,27 @@ stores the sampling mode, so the report can tell them apart.
 To compare models, record with greedy sampling or a seed. A test can keep the app's options
 for its own assertions and record a second, greedy tape for drift, as `Examples/PickTwo` does.
 
+## Revision: a pass criterion in practice, and PCC generations (2026-12-07)
+
+The first real model change (PCC `6B85` → `6C319.1`) came with no pass criterion, so its 12 cases
+were all "changed", which can't tell a reworded label from a broken answer.
+`Examples/PickTwo` now has one, `Criterion.passes`, built only from what a tape holds: the domain
+from the prompt, the offered names from its numbered list, the picks from the answer's JSON through
+the app's own `Suggester.resolve`, then the tape tests' rule. The tape tests call the same rule,
+so a test and a drift report can't disagree. Requests it doesn't recognise (the judge's) pass.
+
+That is the pattern for any feature: **the pass criterion is the feature's promise, read back from
+a request and an answer as text.** It belongs to the feature, not to Assay, which only needs a
+`Drift.Check`.
+
+The generation file name assumed the on-device form "Version 27.2 (Build 26B123)". PCC records
+only a server build, so its generations were named `unknown-<digest>`; any other system version is
+now used as it is, made safe for a file name (`6B85-<digest>`).
+
 ## Not in this version
 
 - The command line has no pass criterion, so it can't say "flipped to fail"; that needs the
-  library API, called from a test. Apple `Evaluations` metrics as the criterion: run the
+  library API, called from a test or from an app (`RecorderHost`). Apple `Evaluations` metrics as the criterion: run the
   evaluation on each generation's tape and compare the results (not automated).
 - A text diff inside an answer. The report shows before and after in full.
 - Time to answer is recorded but noisy (first request of a process); it is reported as a

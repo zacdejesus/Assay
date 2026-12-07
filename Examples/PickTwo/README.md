@@ -35,8 +35,10 @@ swift run --package-path ../.. assay drift Tests/PickTwoTests/__Cassettes__/rand
 | `Sources/PickTwo/Domain.swift` | The two domains: categories, instructions, prompt |
 | `Sources/PickTwo/Suggester.swift` | The feature: two schemas, two strategies, and the code around the model |
 | `Sources/PickTwo/Cases.swift` | Twelve lists a user could have, shared by every test |
+| `Sources/PickTwo/Criterion.swift` | What the feature promises, read back from a tape: the pass criterion of tests and drift |
 | `Tests/PickTwoTests/TapeTests.swift` | The recommended setup from tapes: on-device, PCC, and random sampling |
 | `Tests/PickTwoTests/EvaluationTests.swift` | The same as an Apple `Evaluation`, with code metrics |
+| `Tests/PickTwoTests/CriterionTests.swift` | The criterion, and every older generation compared with the current tape |
 | `Tests/PickTwoTests/Experiment.swift` | The live experiment below |
 | `RecorderHost/` | A small signed app, for Mac and iOS, that records the PCC tapes and runs drift where `swift test` can't |
 | `drift-reports/` | Drift reports from real runs, one folder per date |
@@ -127,6 +129,8 @@ little about PCC on its own.
 ```
 RecorderHost drift ondevice   # the on-device tapes, against this device's model
 RecorderHost drift cloud      # the cloud- tapes, against Private Cloud Compute
+RecorderHost drift … --update # the same, and keep the new answers (Mac only)
+RecorderHost record ondevice  # record this device's own on-device tapes (iOS)
 ```
 
 On a Mac, pass the same arguments to the binary above; it writes `drift-ondevice.md` or
@@ -155,7 +159,25 @@ model picked the same two items (4 only in lower case). What changed is the word
 labels ("Push day: chest and shoulders" for "Push Training"), other suggestions, and 47% more
 output tokens (2428 → 3568). A tape recorded on a Mac is a baseline for the Mac's model, not
 for every device's: to see what an iOS update changes on an iPhone, record that iPhone's own
-tapes first. Report: [drift-reports/2026-12-03/ondevice-iphone.md](drift-reports/2026-12-03/ondevice-iphone.md).
+tapes first:
+
+```sh
+xcrun devicectl device process launch --device <device> --console --terminate-existing <bundle id> record ondevice
+xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
+  --domain-identifier <bundle id> --source Documents/__Cassettes__/devices \
+  --destination ../Tests/PickTwoTests/__Cassettes__/devices
+```
+
+They go to `__Cassettes__/devices/<model identifier>` (`iPhone16,1` for an iPhone 15 Pro), which
+the app bundle carries after the next build. `drift ondevice` on that device then compares with
+its own tapes, and says so; without them, it compares with the Mac's. `swift test` doesn't replay
+them: they are a baseline for drift only. While a job runs, the app keeps the phone from
+auto-locking (iOS would stop it halfway); unlock it to start.
+
+**The iPhone 15 Pro's own tapes, 2026-12-07** (iOS 27.2.1, 24B156, `instruct_3b … 14.1000.0.13.103387`):
+in `__Cassettes__/devices/iPhone16,1`, all passing the criterion. `drift ondevice` on the phone
+right after: 12 unchanged ([ondevice-iphone.md](drift-reports/2026-12-07/ondevice-iphone.md)).
+The next iOS update has a baseline of its own to compare with. Report: [drift-reports/2026-12-03/ondevice-iphone.md](drift-reports/2026-12-03/ondevice-iphone.md).
 
 ## Private Cloud Compute changed, with no OS update
 
@@ -185,9 +207,23 @@ For a feature that shows the label to users, that is a visible change nobody shi
 in the app or the OS changed, and no test failed: the tapes still replay as recorded. Only
 asking the model again shows it, and only a tape says what it answered before.
 
-The check has no pass criterion yet, so every case is "changed"; with one (two items of the
-same category), these would be changes that still pass. The tapes have not been updated: they
-still hold the `6B85` answers.
-
 Reports: [cloud-iphone.md](drift-reports/2026-12-03/cloud-iphone.md),
 [cloud-mac.md](drift-reports/2026-12-03/cloud-mac.md).
+
+**With a pass criterion (2026-12-07).** Those reports had none, so all 12 cases were just
+"changed". Drift now judges with `Criterion.passes`, the rule the tape tests use: two picks of the
+offered list, of one category when code can place both, three suggestions each. Label and reason
+aren't checked; that's what "changed" is for. Asked again on 2026-12-07, PCC was still on
+`6C319.1` and gave the same answers word for word: **12 changed, all still passing, 0 flipped to
+fail** ([cloud-mac.md](drift-reports/2026-12-07/cloud-mac.md)). The Mac's on-device model:
+24 unchanged ([ondevice-mac.md](drift-reports/2026-12-07/ondevice-mac.md)).
+
+Then the tapes were updated, keeping the old ones:
+
+```sh
+build/Build/Products/Debug/RecorderHost.app/Contents/MacOS/RecorderHost drift cloud --update
+```
+
+The `cloud-` tapes now hold `6C319.1`'s answers, and `6B85`'s are in
+`__Cassettes__/generations/<tape>/6B85-bf042d88.json`. `CriterionTests` compares every generation
+with the current tape, with no model, and fails if a case flipped to fail.
