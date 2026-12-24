@@ -26,17 +26,20 @@ public enum Drift {
     /// - Parameters:
     ///   - tape: A tape file.
     ///   - model: The model to ask. The on-device model by default.
+    ///   - modelName: Which model that is, as in ``Cassette``. Give the name the tape was
+    ///     recorded with if it is meant to be the same one.
     ///   - passes: The pass criterion. Without it, cases are only unchanged or changed.
     ///   - update: Whether to replace the tape with the new answers. If the model changed,
     ///     the old tape is kept under `generations/`.
     public static func check<Model: LanguageModel>(
         tape url: URL,
         on model: Model = SystemLanguageModel.default,
+        modelName: String? = nil,
         passes: Check? = nil,
         update: Bool = false
     ) async throws -> DriftReport {
         let baseline = try Tape.read(from: url)
-        let recorder = Cassette.Recorder(model)
+        let recorder = Cassette.Recorder(model, modelName: modelName)
 
         var candidate = Tape(machine: Tape.currentMachine)
         // One at a time, in recorded order: the model is shared, and running requests in
@@ -137,6 +140,14 @@ public struct DriftReport: Sendable {
     public struct Generation: Sendable, Hashable {
         public var systemVersion: String?
         public var assetIDs: [String]
+        /// The name it was recorded under; `nil` in tapes older than the field.
+        public var modelName: String?
+
+        /// What two generations are compared by. Asset IDs come from the model, so they win;
+        /// the name is only what the caller said.
+        var identity: [String] {
+            assetIDs.isEmpty ? [modelName].compactMap(\.self) : assetIDs
+        }
     }
 
     public var cases: [Case]
@@ -147,10 +158,17 @@ public struct DriftReport: Sendable {
     /// Whether a pass criterion was used.
     public var hasChecks: Bool
 
-    /// Whether the two sides came from different model assets. If the answers changed and
-    /// this is false, the change didn't come from a new model.
+    /// Whether the two sides came from different models: different assets or, for models that
+    /// report none, different names. If the answers changed and this is false, the change
+    /// didn't come from a new model, unless ``comparesNames`` is true.
     public var modelChanged: Bool {
-        Set(baseline.map(\.assetIDs)) != Set(candidate.map(\.assetIDs))
+        Set(baseline.map(\.identity)) != Set(candidate.map(\.identity))
+    }
+
+    /// Whether some model reported no assets, so only its name could be compared. A provider
+    /// can change the model behind a name, and ``modelChanged`` can't see that.
+    public var comparesNames: Bool {
+        (baseline + candidate).contains { $0.assetIDs.isEmpty }
     }
 
     public func count(_ kind: Kind) -> Int {
@@ -247,13 +265,17 @@ public struct DriftReport: Sendable {
             ))
         }
 
-        func generations(_ tape: Tape) -> [Generation] {
-            var seen: Set<Generation> = []
-            return tape.interactions
-                .map { Generation(systemVersion: $0.provenance.systemVersion, assetIDs: $0.provenance.assetIDs) }
-                .filter { seen.insert($0).inserted }
-        }
-        self.init(cases: cases, baseline: generations(baseline), candidate: generations(candidate), hasChecks: passes != nil)
+        self.init(
+            cases: cases, baseline: Self.generations(of: baseline), candidate: Self.generations(of: candidate), hasChecks: passes != nil
+        )
+    }
+
+    /// The models behind a tape's answers, each once.
+    static func generations(of tape: Tape) -> [Generation] {
+        var seen: Set<Generation> = []
+        return tape.interactions
+            .map { Generation(systemVersion: $0.provenance.systemVersion, assetIDs: $0.provenance.assetIDs, modelName: $0.provenance.modelName) }
+            .filter { seen.insert($0).inserted }
     }
 }
 
@@ -267,7 +289,12 @@ extension DriftReport {
         var lines = ["# Drift report", ""]
         lines.append("- **Baseline:** \(Self.describe(baseline))")
         lines.append("- **Candidate:** \(Self.describe(candidate))")
-        lines.append("- **Model assets:** \(modelChanged ? "different" : "the same on both sides")")
+        if comparesNames {
+            lines.append("- **Model:** \(modelChanged ? "different" : "the same name on both sides"). Not every model "
+                + "reported its assets, so a change behind a name can't be seen.")
+        } else {
+            lines.append("- **Model assets:** \(modelChanged ? "different" : "the same on both sides")")
+        }
         if !hasChecks {
             lines.append("- No pass criterion was given, so cases are only unchanged or changed.")
         }
@@ -321,25 +348,25 @@ extension DriftReport {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    private static func describe(_ generations: [Generation]) -> String {
+    static func describe(_ generations: [Generation]) -> String {
         guard !generations.isEmpty else { return "nothing recorded" }
         return generations.map { generation in
             let system = generation.systemVersion ?? "unknown system"
             let assets = generation.assetIDs.isEmpty ? "no model assets reported" : generation.assetIDs.map { "`\($0)`" }.joined(separator: ", ")
-            return "\(system); \(assets)"
+            return [generation.modelName, system, assets].compactMap(\.self).joined(separator: "; ")
         }.joined(separator: " / ")
     }
 
-    private static func oneLine(_ text: String) -> String {
+    static func oneLine(_ text: String) -> String {
         let flat = text.split(whereSeparator: \.isNewline).joined(separator: " ")
         return flat.count > 100 ? flat.prefix(100) + "…" : flat
     }
 
-    private static func quote(_ text: String) -> String {
+    static func quote(_ text: String) -> String {
         text.split(separator: "\n", omittingEmptySubsequences: false).map { "> \($0)" }.joined(separator: "\n")
     }
 
-    private static func format(_ seconds: Double) -> String {
+    static func format(_ seconds: Double) -> String {
         seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_US_POSIX")))
     }
 }

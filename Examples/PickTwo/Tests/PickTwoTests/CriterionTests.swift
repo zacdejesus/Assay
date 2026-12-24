@@ -71,6 +71,22 @@ struct CriterionTests {
         }
     }
 
+    /// The on-device model and Private Cloud Compute on the same 12 requests, from the tapes.
+    /// `ASSAY_COMPARISON=<file>` also writes the report there.
+    @Test("On-device and Private Cloud Compute answer the same cases, and both pass")
+    func onDeviceAgainstCloud() throws {
+        let report = try Comparison.compare([
+            .init("On-device (Mac)", tapes: Case.all.map { cassettes.appendingPathComponent("\(TapeName.onDevice($0)).json") }),
+            .init("Private Cloud Compute", tapes: Case.all.map { cassettes.appendingPathComponent("\(TapeName.cloud($0)).json") }),
+        ], passes: Criterion.passes)
+
+        #expect(report.sharedCases.count == Case.all.count)
+        #expect(report.models.map(\.passed) == [Case.all.count, Case.all.count], "\(report.markdown())")
+        if let path = ProcessInfo.processInfo.environment["ASSAY_COMPARISON"] {
+            try report.markdown().write(toFile: path, atomically: true, encoding: .utf8)
+        }
+    }
+
     /// Every older generation kept under `generations/` against the current tape: what changed
     /// when the model changed, with no model needed. The first real one: Private Cloud Compute
     /// went from `6B85` to `6C319.1` (2026-11-23 → 2026-12-03); every label was reworded, and

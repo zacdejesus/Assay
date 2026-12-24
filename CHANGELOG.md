@@ -6,6 +6,20 @@ All notable changes to Assay are documented here. The format is loosely based on
 
 ## [Unreleased]
 
+### Added
+- Tapes store `inputTokens` and `cachedInputTokens` when the model reports them (needed to
+  estimate cost). Both are optional, so the format stays v1 and older tapes still load.
+- `modelName:` in `Cassette` and `Drift.check`: which model answered, stored in the tape and shown
+  in reports (by default, the Swift type's name). It decides `modelChanged` only for models that
+  report no `assetIDs`, and the report then says that a change behind a name can't be seen.
+- `Comparison`: lines up several models' answers to the same requests, from their tapes, and
+  reports passes, median and slowest time, and tokens, with a column per model (decision 0007).
+  `Examples/PickTwo` compares the on-device model with Private Cloud Compute.
+
+### Fixed
+- Replacing a tape whose model reports no `assetIDs` lost the old answers. The old tape is now
+  kept under `generations/`, named after a digest of its requests and answers.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

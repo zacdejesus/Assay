@@ -283,8 +283,7 @@ found all 12 PickTwo cases changed, 11 with the same picks and every label rewor
 isn't the Mac's. **Done (2026-12-07):** PickTwo's drift has a pass criterion (`Criterion.passes`, the tape tests'
 rule), so the PCC change reads as "12 changed, still passing, 0 flipped to fail".
 `RecorderHost drift cloud --update` replaced the PCC tapes with `6C319.1`'s answers and kept
-`6B85`'s under `generations/`, where a test compares them with no model. Left for me: tag
-`0.4.0`.
+`6B85`'s under `generations/`, where a test compares them with no model. Released as `0.4.0`.
 
 **Traps**
 - Calling every wording change a regression. Drift that still passes is information, not

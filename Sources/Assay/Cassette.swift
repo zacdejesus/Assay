@@ -64,6 +64,9 @@ public final class Cassette: Sendable {
     ///     (`record` or `replay`) decides, so a tape can be recorded again without editing
     ///     the test. A mode chosen in code is not overridden.
     ///   - base: The model to record from.
+    ///   - modelName: Which model that is, e.g. "claude-haiku-4-5". It is written to the tape and
+    ///     shown in reports. By default, the Swift type's name, which can't tell two models of
+    ///     one package apart: name them when `base` isn't one of Apple's.
     ///   - directory: Where the tape lives. By default, `__Cassettes__` next to the file
     ///     that calls this initializer.
     ///   - normalize: Changes a request before it is matched and stored. Use it to blank
@@ -75,6 +78,7 @@ public final class Cassette: Sendable {
         _ name: String,
         mode: Mode = .auto,
         recording base: Base = SystemLanguageModel.default,
+        modelName: String? = nil,
         directory: URL? = nil,
         normalize: (@Sendable (inout Request) -> Void)? = nil,
         redact: (@Sendable (String) -> String)? = nil,
@@ -84,6 +88,7 @@ public final class Cassette: Sendable {
             name,
             mode: mode,
             recording: base,
+            modelName: modelName,
             directory: directory,
             normalize: normalize,
             redact: redact,
@@ -97,6 +102,7 @@ public final class Cassette: Sendable {
         _ name: String,
         mode: Mode,
         recording base: Base,
+        modelName: String? = nil,
         directory: URL?,
         normalize: (@Sendable (inout Request) -> Void)?,
         redact: (@Sendable (String) -> String)?,
@@ -134,7 +140,7 @@ public final class Cassette: Sendable {
             if let system = base as? SystemLanguageModel, case .unavailable(let reason) = system.availability {
                 throw CassetteError.modelUnavailable(tape: name, reason: String(describing: reason))
             }
-            let recorder = Recorder(base)
+            let recorder = Recorder(base, modelName: modelName)
             state = try State(name: name, url: url, tape: Tape(machine: Tape.currentMachine), recorder: recorder, normalize: normalize, redact: redact)
         } else {
             guard exists else { throw CassetteError.missingTape(tape: name, path: url.path) }
@@ -204,21 +210,26 @@ public final class Cassette: Sendable {
         /// Whether the recorded model is Private Cloud Compute, whose failures without the
         /// entitlement are translated (``CassetteError/missingEntitlement(model:entitlement:)``).
         var isPrivateCloudCompute = false
+        /// Goes into the provenance of every answer.
+        var modelName: String?
 
         init(
             capabilities: LanguageModelCapabilities,
             isPrivateCloudCompute: Bool = false,
+            modelName: String? = nil,
             makeSession: @escaping @Sendable (Transcript) -> LanguageModelSession
         ) {
             self.capabilities = capabilities
             self.isPrivateCloudCompute = isPrivateCloudCompute
+            self.modelName = modelName
             self.makeSession = makeSession
         }
 
-        init(_ base: some LanguageModel) {
+        init(_ base: some LanguageModel, modelName: String? = nil) {
             self.init(
                 capabilities: base.capabilities,
                 isPrivateCloudCompute: base is PrivateCloudComputeLanguageModel,
+                modelName: modelName ?? String(describing: type(of: base)),
                 makeSession: { transcript in LanguageModelSession(model: base, transcript: transcript) }
             )
         }
@@ -283,7 +294,7 @@ public final class Cassette: Sendable {
                 if let redact {
                     json = try JSONValue(json: redact(try json.canonicalString()))
                 }
-                response = Tape.Response(json: json, outputTokens: result.usage.output.totalTokenCount)
+                response = Tape.Response(json: json, usage: result.usage)
                 entries = Array(result.transcriptEntries)
             } else {
                 let result = try await calling {
@@ -291,10 +302,7 @@ public final class Cassette: Sendable {
                         to: call.prompt, options: options, contextOptions: call.contextOptions
                     )
                 }
-                response = Tape.Response(
-                    text: redact?(result.content) ?? result.content,
-                    outputTokens: result.usage.output.totalTokenCount
-                )
+                response = Tape.Response(text: redact?(result.content) ?? result.content, usage: result.usage)
                 entries = Array(result.transcriptEntries)
             }
             let elapsed = clock.now - start
@@ -312,6 +320,7 @@ public final class Cassette: Sendable {
                 recordedAt: Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded()),
                 systemVersion: systemVersion,
                 assetIDs: assetIDs.sorted(),
+                modelName: modelName,
                 sampling: options.samplingMode.map(Request.Sampling.init) ?? .greedy,
                 seconds: (seconds * 1000).rounded() / 1000
             )

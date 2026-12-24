@@ -165,6 +165,74 @@ struct CassetteTests {
 
     // MARK: Mismatches
 
+    /// Answers like a server model that reports its usage, which `FakeModel` doesn't do.
+    struct MeteredModel: LanguageModel {
+        var answer: String
+        var input: Int
+        var cached: Int
+
+        var capabilities: LanguageModelCapabilities { .init([.guidedGeneration]) }
+        var executorConfiguration: Executor.Configuration { .init(answer: answer, input: input, cached: cached) }
+
+        struct Executor: LanguageModelExecutor {
+            typealias Model = MeteredModel
+            struct Configuration: Hashable, Sendable {
+                var answer: String
+                var input: Int
+                var cached: Int
+            }
+            let configuration: Configuration
+
+            init(configuration: Configuration) { self.configuration = configuration }
+            func prewarm(model: MeteredModel, transcript: Transcript) {}
+            nonisolated(nonsending) func respond(
+                to request: LanguageModelExecutorGenerationRequest,
+                model: MeteredModel,
+                streamingInto channel: LanguageModelExecutorGenerationChannel
+            ) async throws {
+                await channel.send(.response(action: .appendText(configuration.answer, tokenCount: 1)))
+                await channel.send(.response(action: .updateUsage(
+                    input: .init(totalTokenCount: configuration.input, cachedTokenCount: configuration.cached),
+                    output: .init(totalTokenCount: 7, reasoningTokenCount: 0)
+                )))
+            }
+        }
+    }
+
+    @Test("Input and cached tokens are recorded, for text and structured answers", arguments: [0, 40])
+    func inputTokens(cached: Int) async throws {
+        let scratch = Scratch()
+        func record(_ name: String, _ answer: String) throws -> Cassette {
+            try Cassette(
+                name, mode: .record, recording: MeteredModel(answer: answer, input: 120, cached: cached),
+                directory: scratch.directory, normalize: nil, redact: nil, filePath: #filePath, environment: [:]
+            )
+        }
+        _ = try await LanguageModelSession(model: record("text", "Paris.").model).respond(to: "Capital of France?")
+        _ = try await LanguageModelSession(model: record("json", #"{"name": "Paris", "population": 1}"#).model)
+            .respond(to: "Describe Paris.", generating: City.self)
+
+        for name in ["text", "json"] {
+            let response = try scratch.tape(name).interactions[0].response
+            #expect(response.inputTokens == 120)
+            #expect(response.cachedInputTokens == cached)
+            #expect(response.outputTokens == 7)
+        }
+    }
+
+    @Test("Input tokens the model doesn't report are unknown, not 0")
+    func unreportedInputTokens() async throws {
+        let scratch = Scratch()
+        let cassette = try scratch.cassette(recording: FakeModel("Paris."))
+        _ = try await LanguageModelSession(model: cassette.model).respond(to: "Capital of France?")
+
+        // Absent from the file, as in the tapes recorded before the field existed.
+        #expect(try !String(contentsOf: cassette.url, encoding: .utf8).contains("nputTokens"))
+        let response = try scratch.tape().interactions[0].response
+        #expect(response.inputTokens == nil)
+        #expect(response.cachedInputTokens == nil)
+    }
+
     @Test("A request that isn't on the tape fails and shows the closest recording")
     func unknownRequest() async throws {
         let scratch = Scratch()

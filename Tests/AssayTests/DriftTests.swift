@@ -171,8 +171,6 @@ struct DriftTests {
         let tape = try await scratch.record("old", prompts: ["Capital of Italy?"], answers: ["Rome."])
         _ = try await Drift.check(tape: tape, on: FakeModel("Roma!"), update: true)
         #expect(try Tape.read(from: tape).interactions.map(\.response.text) == ["Roma!"])
-        // Both sides came from models that report no assets, so nothing counts as a new model.
-        #expect(!FileManager.default.fileExists(atPath: tape.deletingLastPathComponent().appendingPathComponent("generations").path))
     }
 
     @Test("A structured request is asked again with its schema")
@@ -225,6 +223,72 @@ struct DriftTests {
         #expect(archived.path.hasSuffix("/generations/tape/\(old.generationLabel).json"))
         #expect(old.generationLabel.hasPrefix("27.2-26B123-"))
         #expect(try Tape.read(from: archived).interactions[0].response.text == "old")
+    }
+
+    /// With no asset IDs on either side, nothing says the model is the same, so no answer may
+    /// be lost. Two updates, because tapes without asset IDs could also share a file name.
+    @Test("Updating keeps every old answer when the models report no assets")
+    func updateKeepsAnswersWithoutAssetIDs() async throws {
+        let scratch = Scratch()
+        let tape = try await scratch.record("old", prompts: ["Capital of Italy?"], answers: ["Rome."])
+        let generations = tape.deletingLastPathComponent().appendingPathComponent("generations/tape")
+        func keptAnswers() throws -> Set<String> {
+            guard FileManager.default.fileExists(atPath: generations.path) else { return [] }
+            return Set(try Drift.tapes(in: generations).flatMap { try Tape.read(from: $0).interactions.compactMap(\.response.text) })
+        }
+
+        _ = try await Drift.check(tape: tape, on: FakeModel("Roma!"), update: true)
+        #expect(try keptAnswers() == ["Rome."])
+
+        _ = try await Drift.check(tape: tape, on: FakeModel("Roma, Italia."), update: true)
+        #expect(try keptAnswers() == ["Rome.", "Roma!"])
+        #expect(try Tape.read(from: tape).interactions.map(\.response.text) == ["Roma, Italia."])
+    }
+
+    @Test("The model's name is recorded, and tells apart models that report no assets")
+    func modelNames() async throws {
+        let scratch = Scratch()
+        func record(_ directory: String, modelName: String?) async throws -> URL {
+            let cassette = try Cassette(
+                "tape", mode: .record, recording: FakeModel("Rome."), modelName: modelName,
+                directory: scratch.directory.appendingPathComponent(directory),
+                normalize: nil, redact: nil, filePath: #filePath, environment: [:]
+            )
+            _ = try await LanguageModelSession(model: cassette.model).respond(to: "Capital of Italy?")
+            return cassette.url
+        }
+        let small = try await record("small", modelName: "claude/small"), large = try await record("large", modelName: "claude/large")
+        let unnamed = try await record("unnamed", modelName: nil)
+
+        // Without a name, the Swift type's.
+        #expect(try Tape.read(from: unnamed).interactions[0].provenance.modelName == "FakeModel")
+        #expect(try Tape.read(from: small).generationLabel.hasPrefix("claude-small-"))
+
+        let different = try Drift.compare(baseline: small, candidate: large)
+        #expect(different.modelChanged)
+        #expect(different.markdown().contains("- **Baseline:** claude/small; "))
+        #expect(different.cases.map(\.kind) == [.unchanged])
+
+        // The same name is not proof of the same model, and the report says so.
+        let same = try await Drift.check(tape: small, on: FakeModel("Roma!"), modelName: "claude/small", update: true)
+        #expect(!same.modelChanged)
+        #expect(same.markdown().contains("the same name on both sides"))
+        #expect(try Drift.tapes(in: small.deletingLastPathComponent().appendingPathComponent("generations/tape")).count == 1)
+    }
+
+    /// Tapes recorded before the name existed have none; their asset IDs still decide.
+    @Test("With asset IDs, the name doesn't decide whether the model changed")
+    func assetIDsWinOverNames() throws {
+        let scratch = Scratch()
+        let old = scratch.directory.appendingPathComponent("old.json"), new = scratch.directory.appendingPathComponent("new.json")
+        try Self.tape(system: "6C321", assets: ["model-1"], answer: "x").write(to: old)
+        var named = Self.tape(system: "6C321", assets: ["model-1"], answer: "x")
+        named.interactions[0].provenance.modelName = "PrivateCloudComputeLanguageModel"
+        try named.write(to: new)
+
+        let report = try Drift.compare(baseline: old, candidate: new)
+        #expect(!report.modelChanged)
+        #expect(report.markdown().contains("- **Model assets:** the same on both sides"))
     }
 
     /// Private Cloud Compute reports its server build alone, not "Version … (Build …)".

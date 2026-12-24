@@ -33,6 +33,13 @@ struct Tape: Codable, Sendable {
         /// Structured output, stored as real JSON so a diff of the tape is readable.
         var json: JSONValue?
         var outputTokens: Int
+        /// The tokens of the whole request: instructions, earlier turns, prompt and schema.
+        /// `nil` when unknown: the tape is older than this field, or the model didn't report
+        /// it. Never 0, which would read as "free" in a cost estimate.
+        var inputTokens: Int?
+        /// The part of `inputTokens` that came from the provider's cache, which is usually
+        /// billed at another price. `nil` when `inputTokens` is; 0 means nothing was cached.
+        var cachedInputTokens: Int?
 
         /// The text the executor sends back to the session.
         var emitted: String {
@@ -50,6 +57,9 @@ struct Tape: Codable, Sendable {
         var systemVersion: String?
         /// The model assets that produced the answer, sorted.
         var assetIDs: [String]
+        /// The name given when recording, or the model's Swift type. `nil` in tapes older than
+        /// this field. A name is what the caller says, not proof of which model answered.
+        var modelName: String?
         /// The sampling actually used, which is greedy when the request didn't choose one.
         var sampling: Cassette.Request.Sampling
         /// How long the model took to answer, in seconds. Noisy: the first request in a
@@ -106,6 +116,9 @@ struct Tape: Codable, Sendable {
     /// A short name for the model that produced the tape, usable in a file name:
     /// "27.2-26B123-1a2b3c4d" (system version, build, digest of the asset IDs). Private Cloud
     /// Compute reports only its server build ("6B85"), which is used as it is: "6B85-1a2b3c4d".
+    /// With no system version, the model's name takes its place: "claude-haiku-4-5-1a2b3c4d".
+    /// Without asset IDs the digest is of the requests and answers instead: different answers
+    /// get different names, and archiving the same ones twice gives one file.
     var generationLabel: String {
         guard let provenance = interactions.first?.provenance else { return "empty" }
         var label = "unknown"
@@ -113,14 +126,22 @@ struct Tape: Codable, Sendable {
             if let match = version.firstMatch(of: /Version ([0-9.]+) \(Build ([0-9A-Za-z]+)\)/) {
                 label = "\(match.1)-\(match.2)"
             } else {
-                // Anything else, made safe for a file name.
-                let safe = version.map { $0.isLetter || $0.isNumber || $0 == "." ? String($0) : "-" }.joined()
-                    .split(separator: "-").joined(separator: "-")
-                if !safe.isEmpty { label = safe }
+                label = Self.fileNameSafe(version) ?? label
             }
+        } else if let name = provenance.modelName {
+            label = Self.fileNameSafe(name) ?? label
         }
-        let digest = SHA256.hash(data: Data(provenance.assetIDs.joined(separator: "\n").utf8))
+        let identity = provenance.assetIDs.isEmpty
+            ? interactions.flatMap { [$0.key, (try? $0.response.emitted) ?? ""] }
+            : provenance.assetIDs
+        let digest = SHA256.hash(data: Data(identity.joined(separator: "\n").utf8))
         return label + "-" + digest.prefix(4).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func fileNameSafe(_ text: String) -> String? {
+        let safe = text.map { $0.isLetter || $0.isNumber || $0 == "." ? String($0) : "-" }.joined()
+            .split(separator: "-").joined(separator: "-")
+        return safe.isEmpty ? nil : safe
     }
 
     /// Where an older generation of the tape at `url` is kept:
@@ -133,11 +154,14 @@ struct Tape: Codable, Sendable {
     }
 
     /// Keeps this tape as an older generation if it was recorded from a different model
-    /// than `assetIDs`. Recording again from the same model just replaces the tape.
+    /// than `assetIDs`. Recording again from the same model just replaces the tape. Without
+    /// asset IDs there is no telling whether the model is the same, so the tape is kept, even
+    /// under the same name: a provider can change the model behind one.
     /// Returns where it was written, if it was.
     @discardableResult
     func archive(besides url: URL, ifModelDiffersFrom assetIDs: [String]) throws -> URL? {
-        guard !interactions.isEmpty, models != [assetIDs] else { return nil }
+        let isKnownToBeTheSameModel = !assetIDs.isEmpty && models == [assetIDs]
+        guard !interactions.isEmpty, !isKnownToBeTheSameModel else { return nil }
         let destination = archiveURL(besides: url)
         guard !FileManager.default.fileExists(atPath: destination.path) else { return destination }
         try write(to: destination)
@@ -150,6 +174,21 @@ struct Tape: Codable, Sendable {
         var buffer = [UInt8](repeating: 0, count: size)
         guard sysctlbyname("hw.model", &buffer, &size, nil, 0) == 0 else { return nil }
         return String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
+    }
+}
+
+extension Tape.Response {
+    /// An answer with the token counts the session reported for it.
+    init(text: String? = nil, json: JSONValue? = nil, usage: LanguageModelSession.Usage) {
+        // Every request has a prompt, so an input of 0 means the model didn't report it.
+        let input = usage.input.totalTokenCount > 0 ? usage.input : nil
+        self.init(
+            text: text,
+            json: json,
+            outputTokens: usage.output.totalTokenCount,
+            inputTokens: input?.totalTokenCount,
+            cachedInputTokens: input?.cachedTokenCount
+        )
     }
 }
 

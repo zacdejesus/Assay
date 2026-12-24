@@ -88,6 +88,15 @@ The generation file name assumed the on-device form "Version 27.2 (Build 26B123)
 only a server build, so its generations were named `unknown-<digest>`; any other system version is
 now used as it is, made safe for a file name (`6B85-<digest>`).
 
+## Revision: models that report no asset IDs (2026-12-23)
+
+Two models without `assetIDs` compared as equal, so replacing a tape lost the old answers. "Not
+identified" is not "the same": the old tape is now always kept in that case. Its file name can't
+come from the asset IDs, so its digest is of the requests and answers: different answers get
+different files, and archiving the same ones twice gives one. The cost is an extra file when the
+model hadn't changed. Since 2026-12-24 such models are compared by the name they
+were recorded under (decision 0007), and the report says that this can't show a change behind it.
+
 ## Not in this version
 
 - The command line has no pass criterion, so it can't say "flipped to fail"; that needs the
@@ -104,7 +113,8 @@ now used as it is, made safe for a file name (`6B85-<digest>`).
 
 - ➕ One command after an OS update: `scripts/test.sh drift`.
 - ➕ Old answers are kept by default; nothing has to be remembered before recording again.
-- ➖ Not yet run across a real model change. macOS 27.2.1 (2026-11-20) shipped the same model
-  assets: 9 of 9 unchanged, and the report said "the same on both sides", as designed.
+- ➕ Run across a real model change: PCC `6B85` → `6C319.1` (see the 2026-12-07 revision). The
+  Mac's on-device model had not changed as of 2026-12-07: macOS 27.2.1 (2026-11-20) shipped the
+  same model assets: 9 of 9 unchanged, and the report said "the same on both sides", as designed.
 - ➖ "Unchanged" means byte-identical text. Any rewording is "changed", which is why changed
   is information and not a failure.
