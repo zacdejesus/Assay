@@ -31,7 +31,7 @@ reports and what they mean: [Examples/PickTwo](Examples/PickTwo#private-cloud-co
 Swift Package Manager, OS 27 and Xcode 27:
 
 ```swift
-.package(url: "https://github.com/zacdejesus/Assay.git", from: "0.4.0")
+.package(url: "https://github.com/zacdejesus/Assay.git", from: "0.4.1")
 ```
 
 Add `Assay` to your test target only: the app itself never imports it.

@@ -16,6 +16,8 @@ All notable changes to Assay are documented here. The format is loosely based on
   reports passes, median and slowest time, and tokens, with a column per model (decision 0007).
   `Examples/PickTwo` compares the on-device model with Private Cloud Compute.
 
+## [0.4.1] - 2027-01-01
+
 ### Changed
 - The reasoning level is part of a request. Tapes recorded without one still match; a tape recorded
   with one has to be recorded again.
