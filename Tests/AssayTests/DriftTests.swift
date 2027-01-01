@@ -171,8 +171,6 @@ struct DriftTests {
         let tape = try await scratch.record("old", prompts: ["Capital of Italy?"], answers: ["Rome."])
         _ = try await Drift.check(tape: tape, on: FakeModel("Roma!"), update: true)
         #expect(try Tape.read(from: tape).interactions.map(\.response.text) == ["Roma!"])
-        // Both sides came from models that report no assets, so nothing counts as a new model.
-        #expect(!FileManager.default.fileExists(atPath: tape.deletingLastPathComponent().appendingPathComponent("generations").path))
     }
 
     @Test("A structured request is asked again with its schema")
@@ -294,6 +292,26 @@ struct DriftTests {
         #expect(archived.path.hasSuffix("/generations/tape/\(old.generationLabel).json"))
         #expect(old.generationLabel.hasPrefix("27.2-26B123-"))
         #expect(try Tape.read(from: archived).interactions[0].response.text == "old")
+    }
+
+    /// With no asset IDs on either side, nothing says the model is the same, so no answer may
+    /// be lost. Two updates, because tapes without asset IDs could also share a file name.
+    @Test("Updating keeps every old answer when the models report no assets")
+    func updateKeepsAnswersWithoutAssetIDs() async throws {
+        let scratch = Scratch()
+        let tape = try await scratch.record("old", prompts: ["Capital of Italy?"], answers: ["Rome."])
+        let generations = tape.deletingLastPathComponent().appendingPathComponent("generations/tape")
+        func keptAnswers() throws -> Set<String> {
+            guard FileManager.default.fileExists(atPath: generations.path) else { return [] }
+            return Set(try Drift.tapes(in: generations).flatMap { try Tape.read(from: $0).interactions.compactMap(\.response.text) })
+        }
+
+        _ = try await Drift.check(tape: tape, on: FakeModel("Roma!"), update: true)
+        #expect(try keptAnswers() == ["Rome."])
+
+        _ = try await Drift.check(tape: tape, on: FakeModel("Roma, Italia."), update: true)
+        #expect(try keptAnswers() == ["Rome.", "Roma!"])
+        #expect(try Tape.read(from: tape).interactions.map(\.response.text) == ["Roma, Italia."])
     }
 
     /// Private Cloud Compute reports its server build alone, not "Version … (Build …)".

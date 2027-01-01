@@ -21,6 +21,8 @@ All notable changes to Assay are documented here. The format is loosely based on
   doesn't support reasoning), and drift asked it again without the level.
 - Drift asks with the normalized request, while the recorded answer was to the original. The report
   now says so (`askedDifferently`) instead of presenting the difference as the model's.
+- Replacing a tape whose model reports no `assetIDs` lost the old answers. The old tape is now
+  kept under `generations/`, named after a digest of its requests and answers.
 
 ## [0.4.0] - 2026-12-07
 

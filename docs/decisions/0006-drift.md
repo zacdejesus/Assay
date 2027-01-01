@@ -88,6 +88,14 @@ The generation file name assumed the on-device form "Version 27.2 (Build 26B123)
 only a server build, so its generations were named `unknown-<digest>`; any other system version is
 now used as it is, made safe for a file name (`6B85-<digest>`).
 
+## Revision: models that report no asset IDs (2026-12-23)
+
+Two models without `assetIDs` compared as equal, so replacing a tape lost the old answers. "Not
+identified" is not "the same": the old tape is now always kept in that case. Its file name can't
+come from the asset IDs, so its digest is of the requests and answers: different answers get
+different files, and archiving the same ones twice gives one. The cost is an extra file when the
+model hadn't changed.
+
 ## Revision: tapes recorded with hooks (2027-01-01)
 
 Drafted and implemented by Claude at Alejandro's request.
