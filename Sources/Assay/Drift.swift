@@ -28,6 +28,10 @@ public enum Drift {
     ///   - model: The model to ask. The on-device model by default.
     ///   - modelName: Which model that is, as in ``Cassette``. Give the name the tape was
     ///     recorded with if it is meant to be the same one.
+    ///   - redact: The hook the tape was recorded with, applied to the new answers before they
+    ///     are compared or stored. A tape recorded with one throws
+    ///     ``CassetteError/redactionNeeded(path:)`` without it, before the model is asked. Tapes
+    ///     from Assay 0.4.0 or older don't say whether they were redacted.
     ///   - passes: The pass criterion. Without it, cases are only unchanged or changed.
     ///   - update: Whether to replace the tape with the new answers. If the model changed,
     ///     the old tape is kept under `generations/`.
@@ -35,18 +39,22 @@ public enum Drift {
         tape url: URL,
         on model: Model = SystemLanguageModel.default,
         modelName: String? = nil,
+        redact: (@Sendable (String) -> String)? = nil,
         passes: Check? = nil,
         update: Bool = false
     ) async throws -> DriftReport {
         let baseline = try Tape.read(from: url)
+        if baseline.redacted == true, redact == nil {
+            throw CassetteError.redactionNeeded(path: url.path)
+        }
         let recorder = Cassette.Recorder(model, modelName: modelName)
 
-        var candidate = Tape(machine: Tape.currentMachine)
+        var candidate = Tape(machine: Tape.currentMachine, redacted: redact == nil ? nil : true)
         // One at a time, in recorded order: the model is shared, and running requests in
         // parallel would add a variable the comparison doesn't control.
         for interaction in baseline.interactions {
             let (response, provenance) = try await recorder.perform(
-                try Cassette.LiveCall(interaction.request), redact: nil
+                try Cassette.LiveCall(interaction.request), redact: redact
             )
             candidate.interactions.append(Tape.Interaction(
                 key: interaction.key, request: interaction.request, response: response, provenance: provenance
@@ -134,6 +142,9 @@ public struct DriftReport: Sendable {
         public var tokensAfter: Int?
         public var secondsBefore: Double?
         public var secondsAfter: Double?
+        /// Whether one side answered the original request and the other the normalized one
+        /// (`normalize` in ``Cassette``), so a difference may come from the request.
+        public var askedDifferently = false
     }
 
     /// A model, as a tape identifies it.
@@ -184,6 +195,11 @@ public struct DriftReport: Sendable {
     /// Cases whose request was recorded with random sampling and no seed.
     public var randomlySampledCount: Int {
         cases.count { $0.request.options.isRandomlySampled }
+    }
+
+    /// Cases where the two sides didn't answer the same text. See ``Case/askedDifferently``.
+    public var askedDifferentlyCount: Int {
+        cases.count { $0.askedDifferently }
     }
 
     /// "37 unchanged, 3 flipped to fail, 1 flipped to pass". Counts, not percentages: a
@@ -253,7 +269,8 @@ public struct DriftReport: Sendable {
             cases.append(Case(
                 tape: tape, request: old.request, kind: kind, before: before, after: after,
                 tokensBefore: old.response.outputTokens, tokensAfter: new.response.outputTokens,
-                secondsBefore: old.provenance.seconds, secondsAfter: new.provenance.seconds
+                secondsBefore: old.provenance.seconds, secondsAfter: new.provenance.seconds,
+                askedDifferently: (old.provenance.normalized ?? false) != (new.provenance.normalized ?? false)
             ))
         }
         // Whatever is left on the candidate's side has no counterpart.
@@ -303,6 +320,11 @@ extension DriftReport {
                 + "sampling and no seed. The same model can answer those differently, so their changes are listed "
                 + "apart and don't count as changes. Record with greedy sampling (or a seed) to compare models.")
         }
+        if askedDifferentlyCount > 0 {
+            lines.append("- **Normalized requests:** in \(askedDifferentlyCount) of \(cases.count) cases one side answered the "
+                + "original request and the other the normalized one, so a change may come from the request and not "
+                + "from the model. They are marked below.")
+        }
         lines += ["", "**\(cases.count) cases: \(summary).**", ""]
 
         lines += ["| Result | Cases |", "|---|---|"]
@@ -330,6 +352,9 @@ extension DriftReport {
             lines += ["", "## \(kind.title) (\(matching.count))"]
             for item in matching {
                 lines += ["", "### `\(item.tape)`: \(Self.oneLine(item.request.prompt))", ""]
+                if item.askedDifferently {
+                    lines += ["The two sides answered different text: the original request and the normalized one.", ""]
+                }
                 if let instructions = item.request.instructions {
                     lines.append("Instructions: \(Self.oneLine(instructions))")
                     lines.append("")

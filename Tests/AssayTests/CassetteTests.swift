@@ -287,6 +287,36 @@ struct CassetteTests {
         #expect(same.content == "Bonjour.")
     }
 
+    /// Answers with the reasoning level it was asked for.
+    static func levelEcho() -> FakeModel {
+        FakeModel(capabilities: .init([.reasoning])) { request in .text(request.contextOptions.reasoningLevel.map { "\($0)" } ?? "none") }
+    }
+
+    @Test("The reasoning level is part of the match, and drift asks with it again", arguments: [
+        ContextOptions.ReasoningLevel.light, .moderate, .deep, .custom("deep"),
+    ])
+    func reasoningLevel(level: ContextOptions.ReasoningLevel) async throws {
+        let scratch = Scratch()
+        let chosen = ContextOptions(reasoningLevel: level)
+        do {
+            let cassette = try scratch.cassette(recording: Self.levelEcho())
+            _ = try await LanguageModelSession(model: cassette.model).respond(to: "q", contextOptions: chosen)
+        }
+        let cassette = try scratch.cassette()
+        #expect(try await LanguageModelSession(model: cassette.model).respond(to: "q", contextOptions: chosen).content == "\(level)")
+        let error = await #expect(throws: CassetteError.self) {
+            try await LanguageModelSession(model: cassette.model).respond(to: "q")
+        }
+        guard case .noRecording(_, _, _, let differences) = try #require(error) else {
+            Issue.record("Expected .noRecording, got \(String(describing: error))")
+            return
+        }
+        #expect(differences == ["options"])
+
+        let report = try await Drift.check(tape: cassette.url, on: Self.levelEcho())
+        #expect(report.cases.map(\.kind) == [.unchanged])
+    }
+
     // MARK: Modes
 
     @Test("Replay mode fails when the tape is missing, and says how to record it")

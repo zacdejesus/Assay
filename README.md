@@ -36,6 +36,21 @@ Swift Package Manager, OS 27 and Xcode 27:
 
 Add `Assay` to your test target only: the app itself never imports it.
 
+## Does it fit your app?
+
+Only if the app calls its model through Apple's `FoundationModels`, on OS 27 or later. An app
+that calls a provider's HTTP API needs an HTTP recorder instead.
+
+For a chat, it covers part of the job:
+
+| | |
+|---|---|
+| Logic, errors and "model unavailable" screens | Yes: `FakeModel`, `AvailabilityScript` |
+| Conversations of several turns | Recorded and replayed: the earlier turns are part of each request. Drift asks each turn again with the earlier turns **as recorded**, so it doesn't show where a whole conversation would go |
+| Streaming | The answer arrives in one piece, recording or replaying, so a tape doesn't test a UI that grows with the text |
+| Tools and attachments | Not with a `Cassette`: the request throws `CassetteError.unsupported`. `FakeModel` can't script tool calls |
+| How good an answer is | Use Apple's `Evaluations`, which [runs from tapes](#apples-evaluations-in-ci). Drift takes only a pass/fail closure |
+
 ## The problem
 
 You ship a feature built on Apple's `FoundationModels`. Then:
@@ -123,13 +138,49 @@ no model, no Apple Intelligence, the same answer every time, in CI too.
 - **Every run after:** reads the file. A request that isn't on the tape fails and shows the
   closest recording; replay never falls back to the model.
 - **Record again:** `ASSAY_CASSETTE=record swift test`. In CI nothing is ever recorded.
+- **Sampling:** records with greedy sampling unless the test chooses a mode. That makes an answer
+  repeatable, but it isn't always the one a user with default sampling sees.
 - **Provenance:** each answer is stored with the model assets and system version that
   produced it. A tape is a snapshot of one model, and says which.
 
 In `Package.swift`, add `exclude: ["__Cassettes__"]` to the test target, and create the folder
-(`mkdir Tests/MyTests/__Cassettes__`): until it exists, SwiftPM warns "Invalid Exclude". Not
-stored yet: tools, attachments and streaming shape. Design notes:
-[docs/decisions/0005-cassette.md](docs/decisions/0005-cassette.md).
+(`mkdir Tests/MyTests/__Cassettes__`): until it exists, SwiftPM warns "Invalid Exclude". Design
+notes: [docs/decisions/0005-cassette.md](docs/decisions/0005-cassette.md).
+
+### What a tape stores, and private data
+
+A tape is a plain JSON file meant to be committed. It holds the instructions, the earlier turns,
+the prompt and the answer **as they are**, plus the Mac's hardware model. Two hooks change that:
+
+```swift
+let cassette = try Cassette(
+    "support-chat",
+    normalize: { $0.prompt = $0.prompt.replacing(/\S+@\S+/, with: "<email>") },  // the request
+    redact: { $0.replacing(/\S+@\S+/, with: "<email>") }                          // the answer
+)
+```
+
+- `redact` only sees the answer. Private data in a prompt needs `normalize`, which can also change
+  `instructions` and `history`.
+- While recording, the model still receives the original request.
+- Pass the same `redact:` to `Drift.check`. A tape recorded with it fails without it, so the `assay`
+  command can't check that tape. **Tapes from 0.4.0 or older don't say they were redacted**, and
+  0.4.0 itself ignores the hook in drift: don't use `--update` there on a redacted tape.
+- Drift asks with the stored, normalized request. The report marks the cases where the recorded
+  answer was to the original one.
+
+### From an Xcode project
+
+The examples here use `swift test`. With `xcodebuild`, environment variables reach the tests only
+with the `TEST_RUNNER_` prefix (not tried with Assay yet):
+
+```sh
+TEST_RUNNER_ASSAY_CASSETTE=record xcodebuild test -scheme MyApp -destination '…'
+TEST_RUNNER_CI=1 xcodebuild test -scheme MyApp -destination '…'   # in CI: nothing is recorded
+```
+
+Tapes are read and written next to the test's source file, a path on the Mac. A test on a physical
+iPhone can't reach it: pass `directory:` with a place the test can use.
 
 ## Apple's Evaluations, in CI
 
@@ -224,7 +275,7 @@ drift reports, from a Mac and an iPhone, are where the PCC change was found.
 | M2 | Cassette: record once, replay with provenance (v0.2) | ✅ done: text and structured output, on-device and Private Cloud Compute |
 | M3 | Bridge to Apple's `Evaluations`, offline (v0.3) | ✅ done: an evaluation with a judge runs from tapes in CI |
 | M4 | Drift report (v0.4) | done: caught a real model change (Private Cloud Compute, 2026-12-03), judged with a pass criterion |
-| M5 | Neutral comparison: on-device, Private Cloud Compute, cloud models (v0.5) | |
+| M5 | Neutral comparison: on-device, Private Cloud Compute, cloud models (v0.5) | in progress, not released |
 
 Details, risks and "done when" for each: [docs/roadmap.md](docs/roadmap.md).
 Who else works in this space: [docs/prior-art.md](docs/prior-art.md).
