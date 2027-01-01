@@ -5,7 +5,7 @@ import CryptoKit
 import Foundation
 import FoundationModels
 
-let assayVersion = "0.4.0"
+let assayVersion = "0.4.1"
 
 /// The file on disk.
 struct Tape: Codable, Sendable {
@@ -17,6 +17,9 @@ struct Tape: Codable, Sendable {
     var assay = assayVersion
     /// The hardware model of the machine that recorded it, e.g. "Mac16,1".
     var machine: String?
+    /// True if the answers went through a `redact` hook before they were stored, so replacing
+    /// them needs one too. `nil` when there was none, and in tapes older than this field.
+    var redacted: Bool?
     var interactions: [Interaction] = []
 
     struct Interaction: Codable, Sendable {
@@ -55,6 +58,10 @@ struct Tape: Codable, Sendable {
         /// How long the model took to answer, in seconds. Noisy: the first request in a
         /// process is several times slower than the next.
         var seconds: Double?
+        /// True if a `normalize` hook changed the request: the model answered the original, and
+        /// the tape holds the normalized one. `nil` when they are the same, and in tapes older
+        /// than this field.
+        var normalized: Bool?
     }
 
     // MARK: Reading and writing
@@ -106,6 +113,8 @@ struct Tape: Codable, Sendable {
     /// A short name for the model that produced the tape, usable in a file name:
     /// "27.2-26B123-1a2b3c4d" (system version, build, digest of the asset IDs). Private Cloud
     /// Compute reports only its server build ("6B85"), which is used as it is: "6B85-1a2b3c4d".
+    /// Without asset IDs the digest is of the requests and answers instead: different answers
+    /// get different names, and archiving the same ones twice gives one file.
     var generationLabel: String {
         guard let provenance = interactions.first?.provenance else { return "empty" }
         var label = "unknown"
@@ -119,7 +128,10 @@ struct Tape: Codable, Sendable {
                 if !safe.isEmpty { label = safe }
             }
         }
-        let digest = SHA256.hash(data: Data(provenance.assetIDs.joined(separator: "\n").utf8))
+        let identity = provenance.assetIDs.isEmpty
+            ? interactions.flatMap { [$0.key, (try? $0.response.emitted) ?? ""] }
+            : provenance.assetIDs
+        let digest = SHA256.hash(data: Data(identity.joined(separator: "\n").utf8))
         return label + "-" + digest.prefix(4).map { String(format: "%02x", $0) }.joined()
     }
 
@@ -133,11 +145,13 @@ struct Tape: Codable, Sendable {
     }
 
     /// Keeps this tape as an older generation if it was recorded from a different model
-    /// than `assetIDs`. Recording again from the same model just replaces the tape.
+    /// than `assetIDs`. Recording again from the same model just replaces the tape. Without
+    /// asset IDs there is no telling whether the model is the same, so the tape is kept.
     /// Returns where it was written, if it was.
     @discardableResult
     func archive(besides url: URL, ifModelDiffersFrom assetIDs: [String]) throws -> URL? {
-        guard !interactions.isEmpty, models != [assetIDs] else { return nil }
+        let isKnownToBeTheSameModel = !assetIDs.isEmpty && models == [assetIDs]
+        guard !interactions.isEmpty, !isKnownToBeTheSameModel else { return nil }
         let destination = archiveURL(besides: url)
         guard !FileManager.default.fileExists(atPath: destination.path) else { return destination }
         try write(to: destination)

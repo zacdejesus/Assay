@@ -171,8 +171,6 @@ struct DriftTests {
         let tape = try await scratch.record("old", prompts: ["Capital of Italy?"], answers: ["Rome."])
         _ = try await Drift.check(tape: tape, on: FakeModel("Roma!"), update: true)
         #expect(try Tape.read(from: tape).interactions.map(\.response.text) == ["Roma!"])
-        // Both sides came from models that report no assets, so nothing counts as a new model.
-        #expect(!FileManager.default.fileExists(atPath: tape.deletingLastPathComponent().appendingPathComponent("generations").path))
     }
 
     @Test("A structured request is asked again with its schema")
@@ -192,6 +190,75 @@ struct DriftTests {
         // Same content, keys in another order: not a change.
         #expect(report.cases.map(\.kind) == [.unchanged])
         #expect(newer.calls[0].expectsStructuredOutput)
+    }
+
+    // MARK: Hooks
+
+    static let hideKey: @Sendable (String) -> String = { $0.replacing(/sk-\d+/, with: "<key>") }
+
+    func recordRedacted(in directory: URL) async throws -> URL {
+        let cassette = try Cassette(
+            "tape", mode: .record, recording: FakeModel("Your key is sk-111."), directory: directory,
+            normalize: nil, redact: Self.hideKey, filePath: #filePath, environment: [:]
+        )
+        _ = try await LanguageModelSession(model: cassette.model).respond(to: "My key?")
+        return cassette.url
+    }
+
+    @Test("A redacted tape isn't checked without redact: the model isn't asked, the file isn't touched")
+    func redactionNeeded() async throws {
+        let scratch = Scratch()
+        let tape = try await recordRedacted(in: scratch.directory)
+        let before = try Data(contentsOf: tape)
+        let model = FakeModel("Your key is sk-222.")
+
+        let error = await #expect(throws: CassetteError.self) {
+            try await Drift.check(tape: tape, on: model, update: true)
+        }
+        guard case .redactionNeeded = try #require(error) else {
+            Issue.record("Expected .redactionNeeded, got \(String(describing: error))")
+            return
+        }
+        #expect(model.calls.isEmpty)
+        #expect(try Data(contentsOf: tape) == before)
+    }
+
+    @Test("With redact, new answers are redacted before they are compared and stored")
+    func redactedCheck() async throws {
+        let scratch = Scratch()
+        let tape = try await recordRedacted(in: scratch.directory)
+
+        let report = try await Drift.check(tape: tape, on: FakeModel("Your key is sk-222."), redact: Self.hideKey, update: true)
+        #expect(report.cases.map(\.kind) == [.unchanged])
+        #expect(try !String(contentsOf: tape, encoding: .utf8).contains("sk-"))
+
+        // The updated tape still says it is redacted.
+        await #expect(throws: CassetteError.self) {
+            try await Drift.check(tape: tape, on: FakeModel("Your key is sk-333."))
+        }
+    }
+
+    @Test("The report says when the tape's answer was to the original request, until the tape is updated")
+    func normalizedRequest() async throws {
+        let scratch = Scratch()
+        let cassette = try Cassette(
+            "tape", mode: .record, recording: FakeModel("Monday.", "Hi."), directory: scratch.directory,
+            normalize: { $0.prompt = $0.prompt.replacing(/\d{4}-\d{2}-\d{2}/, with: "<date>") },
+            redact: nil, filePath: #filePath, environment: [:]
+        )
+        _ = try await LanguageModelSession(model: cassette.model).respond(to: "Today is 2026-11-16. What day is it?")
+        _ = try await LanguageModelSession(model: cassette.model).respond(to: "Hello")
+
+        let first = try await Drift.check(tape: cassette.url, on: FakeModel("Which date?", "Hi."), update: true)
+        // Only the request the hook changed.
+        #expect(first.cases.map(\.askedDifferently) == [true, false])
+        #expect(first.cases.map(\.kind) == [.changed, .unchanged])
+        #expect(first.markdown().contains("**Normalized requests:** in 1 of 2 cases"))
+
+        // Now both sides answer the stored text.
+        let second = try await Drift.check(tape: cassette.url, on: FakeModel("Which date?", "Hi."))
+        #expect(second.askedDifferentlyCount == 0)
+        #expect(!second.markdown().contains("Normalized requests"))
     }
 
     // MARK: Generations
@@ -225,6 +292,26 @@ struct DriftTests {
         #expect(archived.path.hasSuffix("/generations/tape/\(old.generationLabel).json"))
         #expect(old.generationLabel.hasPrefix("27.2-26B123-"))
         #expect(try Tape.read(from: archived).interactions[0].response.text == "old")
+    }
+
+    /// With no asset IDs on either side, nothing says the model is the same, so no answer may
+    /// be lost. Two updates, because tapes without asset IDs could also share a file name.
+    @Test("Updating keeps every old answer when the models report no assets")
+    func updateKeepsAnswersWithoutAssetIDs() async throws {
+        let scratch = Scratch()
+        let tape = try await scratch.record("old", prompts: ["Capital of Italy?"], answers: ["Rome."])
+        let generations = tape.deletingLastPathComponent().appendingPathComponent("generations/tape")
+        func keptAnswers() throws -> Set<String> {
+            guard FileManager.default.fileExists(atPath: generations.path) else { return [] }
+            return Set(try Drift.tapes(in: generations).flatMap { try Tape.read(from: $0).interactions.compactMap(\.response.text) })
+        }
+
+        _ = try await Drift.check(tape: tape, on: FakeModel("Roma!"), update: true)
+        #expect(try keptAnswers() == ["Rome."])
+
+        _ = try await Drift.check(tape: tape, on: FakeModel("Roma, Italia."), update: true)
+        #expect(try keptAnswers() == ["Rome.", "Roma!"])
+        #expect(try Tape.read(from: tape).interactions.map(\.response.text) == ["Roma, Italia."])
     }
 
     /// Private Cloud Compute reports its server build alone, not "Version … (Build …)".

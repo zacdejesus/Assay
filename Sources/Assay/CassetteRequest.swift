@@ -31,6 +31,9 @@ extension Cassette {
             public var temperature: Double?
             public var maximumResponseTokens: Int?
             public var includeSchemaInPrompt: Bool?
+            /// "light", "moderate", "deep", or "custom:" and the custom level's text. `nil` when
+            /// the test didn't choose one, and in tapes older than this field.
+            public var reasoningLevel: String?
 
             /// Whether asking again can give another answer from the same model: random
             /// sampling without a seed. No sampling mode means greedy (the cassette records
@@ -152,7 +155,8 @@ extension Cassette.Request {
             sampling: request.generationOptions.samplingMode.map(Sampling.init),
             temperature: request.generationOptions.temperature,
             maximumResponseTokens: request.generationOptions.maximumResponseTokens,
-            includeSchemaInPrompt: request.contextOptions.includeSchemaInPrompt
+            includeSchemaInPrompt: request.contextOptions.includeSchemaInPrompt,
+            reasoningLevel: try request.contextOptions.reasoningLevel.map(Options.text(of:))
         )
     }
 
@@ -186,5 +190,34 @@ extension Cassette.Request {
         if schema != other.schema { differences.append("schema") }
         if options != other.options { differences.append("options") }
         return differences
+    }
+}
+
+extension Cassette.Request.Options {
+
+    private static let customPrefix = "custom:"
+
+    /// The form a tape stores. The prefix keeps a custom level called "deep" apart from `.deep`.
+    static func text(of level: ContextOptions.ReasoningLevel) throws -> String {
+        switch level {
+        case .light: return "light"
+        case .moderate: return "moderate"
+        case .deep: return "deep"
+        case .custom(let text): return customPrefix + text
+        @unknown default: throw CassetteError.unsupported("the reasoning level \"\(level)\"")
+        }
+    }
+
+    /// Back to the framework's type, to ask a model again with the same level.
+    func contextReasoningLevel() throws -> ContextOptions.ReasoningLevel? {
+        switch reasoningLevel {
+        case nil: return nil
+        case "light": return .light
+        case "moderate": return .moderate
+        case "deep": return .deep
+        case let text? where text.hasPrefix(Self.customPrefix):
+            return .custom(String(text.dropFirst(Self.customPrefix.count)))
+        case let text?: throw CassetteError.unsupported("the reasoning level \"\(text)\"")
+        }
     }
 }

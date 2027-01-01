@@ -55,7 +55,8 @@ let session = LanguageModelSession(model: cassette.model)
 used, and the date. Per tape: format version, Assay version, hardware model.
 
 **Hooks:** `normalize` changes a request before it is matched and stored (dates, IDs);
-`redact` changes a response before it is stored.
+`redact` changes a response before it is stored. Since 2027-01-01 the tape says when either was
+used, because drift needs to know (decision 0006).
 
 **Replay is not a `FakeModel`.** Decision 0003 expected replay to be "a `FakeModel` fed from a
 tape". Recording turned out to live in the executor too, and `.auto` needs one model type that

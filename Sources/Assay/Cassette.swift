@@ -67,9 +67,12 @@ public final class Cassette: Sendable {
     ///   - directory: Where the tape lives. By default, `__Cassettes__` next to the file
     ///     that calls this initializer.
     ///   - normalize: Changes a request before it is matched and stored. Use it to blank
-    ///     out what differs between runs, such as a date inside a prompt.
+    ///     out what differs between runs, such as a date inside a prompt, or to keep private
+    ///     data out of the file: prompts, instructions and earlier turns are stored as they
+    ///     are otherwise. While recording, the model still receives the original request.
     ///   - redact: Changes a response's text before it is stored. What it removes never
-    ///     reaches the file, and replay returns the redacted text.
+    ///     reaches the file, and replay returns the redacted text. It doesn't see the
+    ///     request. ``Drift/check(tape:on:redact:passes:update:)`` needs the same hook.
     ///   - filePath: Leave the default.
     public convenience init<Base: LanguageModel>(
         _ name: String,
@@ -135,7 +138,7 @@ public final class Cassette: Sendable {
                 throw CassetteError.modelUnavailable(tape: name, reason: String(describing: reason))
             }
             let recorder = Recorder(base)
-            state = try State(name: name, url: url, tape: Tape(machine: Tape.currentMachine), recorder: recorder, normalize: normalize, redact: redact)
+            state = try State(name: name, url: url, tape: Tape(machine: Tape.currentMachine, redacted: redact == nil ? nil : true), recorder: recorder, normalize: normalize, redact: redact)
         } else {
             guard exists else { throw CassetteError.missingTape(tape: name, path: url.path) }
             state = try State(name: name, url: url, tape: Tape.read(from: url), recorder: nil, normalize: normalize, redact: redact)
@@ -152,9 +155,10 @@ public final class Cassette: Sendable {
         let state: State
 
         /// While recording, what the recorded model supports. While replaying, guided
-        /// generation is always claimed: what the tape holds decides what can be answered.
+        /// generation and reasoning are always claimed: the session rejects a request that uses
+        /// an unclaimed one, and what the tape holds decides what can be answered.
         public var capabilities: LanguageModelCapabilities {
-            state.recorder?.capabilities ?? .init([.guidedGeneration])
+            state.recorder?.capabilities ?? .init([.guidedGeneration, .reasoning])
         }
 
         public var executorConfiguration: Executor.Configuration {
@@ -367,7 +371,10 @@ public final class Cassette: Sendable {
                 temperature: request.options.temperature,
                 maximumResponseTokens: request.options.maximumResponseTokens
             )
-            contextOptions = ContextOptions(includeSchemaInPrompt: request.options.includeSchemaInPrompt)
+            contextOptions = ContextOptions(
+                includeSchemaInPrompt: request.options.includeSchemaInPrompt,
+                reasoningLevel: try request.options.contextReasoningLevel()
+            )
         }
     }
 
@@ -455,7 +462,8 @@ public final class Cassette: Sendable {
             original: LanguageModelExecutorGenerationRequest,
             with recorder: Recorder
         ) async throws -> Tape.Response {
-            let (response, provenance) = try await recorder.perform(try LiveCall(original), redact: redact)
+            var (response, provenance) = try await recorder.perform(try LiveCall(original), redact: redact)
+            if try Request(original) != request { provenance.normalized = true }
             let interaction = Tape.Interaction(
                 key: try Canonical.key(for: request),
                 request: request,
@@ -520,6 +528,8 @@ public enum CassetteError: Error, CustomStringConvertible, LocalizedError {
     case invalidMode(String)
     /// The model being recorded needs an entitlement this process doesn't have.
     case missingEntitlement(model: String, entitlement: String)
+    /// A drift check of a tape recorded with `redact` was given no `redact`.
+    case redactionNeeded(path: String)
 
     public var description: String {
         switch self {
@@ -563,6 +573,10 @@ public enum CassetteError: Error, CustomStringConvertible, LocalizedError {
                 app signed with that capability, then commit the tape; replaying needs nothing. \
                 See docs/guides/recording-private-cloud-compute.md.
                 """
+        case .redactionNeeded(let path):
+            return "The tape at \(path) was recorded with a redact hook. Without it, new answers would be compared, and "
+                + "could be stored, with what the hook removes. Call Drift.check from a test with the same `redact:`; "
+                + "the assay command can't take one."
         }
     }
 
@@ -578,6 +592,7 @@ public enum CassetteError: Error, CustomStringConvertible, LocalizedError {
         if let sampling = request.options.sampling { parts.append("sampling \(sampling.mode)") }
         if let temperature = request.options.temperature { parts.append("temperature \(temperature)") }
         if let limit = request.options.maximumResponseTokens { parts.append("max \(limit) tokens") }
+        if let level = request.options.reasoningLevel { parts.append("reasoning \(level)") }
         return parts.joined(separator: ", ")
     }
 }
