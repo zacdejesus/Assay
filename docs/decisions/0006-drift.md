@@ -88,6 +88,21 @@ The generation file name assumed the on-device form "Version 27.2 (Build 26B123)
 only a server build, so its generations were named `unknown-<digest>`; any other system version is
 now used as it is, made safe for a file name (`6B85-<digest>`).
 
+## Revision: tapes recorded with hooks (2027-01-01)
+
+Drafted and implemented by Claude at Alejandro's request.
+
+- **`redact`.** `check` didn't apply it, so an update could write what the hook had removed. The
+  closure can't be stored in a tape, so both sides take part: the tape says that it was redacted, and
+  the caller passes `redact:`. Without it, `check` throws before asking the model. The command line
+  can't take a closure, so it can't check those tapes.
+- **`normalize`.** The model answered the original request, and only the normalized one is stored,
+  on purpose: the original may hold private data. So the first check compares answers to two
+  different texts. The report marks those cases and still counts them as changed, because the
+  change may be real. After an update both sides answered the stored text. Rejected: sending the
+  normalized request while recording, because a prompt with "<date>" in it gets a worse answer.
+- Older tapes have neither mark, and nothing in them can tell.
+
 ## Not in this version
 
 - The command line has no pass criterion, so it can't say "flipped to fail"; that needs the

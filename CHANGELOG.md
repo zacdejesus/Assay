@@ -6,6 +6,22 @@ All notable changes to Assay are documented here. The format is loosely based on
 
 ## [Unreleased]
 
+## [0.4.1] - 2027-01-01
+
+### Changed
+- The reasoning level is part of a request. Tapes recorded without one still match; a tape recorded
+  with one has to be recorded again.
+- `CassetteError` has a new case, `redactionNeeded`.
+
+### Fixed
+- `Drift.check` ignored the tape's `redact` hook: it compared redacted answers with raw ones, and with
+  `update` it wrote the raw ones to the tape. It now takes `redact:`, and refuses a tape recorded with
+  the hook if it isn't given. Tapes recorded before this don't say that they were redacted.
+- A request with a reasoning level could be recorded but not replayed (the session said that the model
+  doesn't support reasoning), and drift asked it again without the level.
+- Drift asks with the normalized request, while the recorded answer was to the original. The report
+  now says so (`askedDifferently`) instead of presenting the difference as the model's.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

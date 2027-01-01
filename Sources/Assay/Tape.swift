@@ -5,7 +5,7 @@ import CryptoKit
 import Foundation
 import FoundationModels
 
-let assayVersion = "0.4.0"
+let assayVersion = "0.4.1"
 
 /// The file on disk.
 struct Tape: Codable, Sendable {
@@ -17,6 +17,9 @@ struct Tape: Codable, Sendable {
     var assay = assayVersion
     /// The hardware model of the machine that recorded it, e.g. "Mac16,1".
     var machine: String?
+    /// True if the answers went through a `redact` hook before they were stored, so replacing
+    /// them needs one too. `nil` when there was none, and in tapes older than this field.
+    var redacted: Bool?
     var interactions: [Interaction] = []
 
     struct Interaction: Codable, Sendable {
@@ -55,6 +58,10 @@ struct Tape: Codable, Sendable {
         /// How long the model took to answer, in seconds. Noisy: the first request in a
         /// process is several times slower than the next.
         var seconds: Double?
+        /// True if a `normalize` hook changed the request: the model answered the original, and
+        /// the tape holds the normalized one. `nil` when they are the same, and in tapes older
+        /// than this field.
+        var normalized: Bool?
     }
 
     // MARK: Reading and writing
