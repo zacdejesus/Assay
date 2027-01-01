@@ -34,8 +34,37 @@ tapes, and replay them anywhere, CI included.
 | Where | Status | Notes |
 |---|---|---|
 | A test hosted in your iOS app, on an iPhone | Works (the app calls PCC on device) | `#filePath` doesn't exist on the phone: pass `directory:` inside the app's container and copy the tapes off with `xcrun devicectl`, or print them to the log |
-| A test hosted in your iOS app, in the simulator with signing on | Not verified | The simulator writes to the Mac's disk, so tapes land next to the test as usual |
-| **A small macOS app with the capability** | **Works** (2026-11-23, macOS 27.2.1, development signing) | The simplest on a Mac: see below |
+| **A test hosted in your iOS app, in the simulator with signing on** | **Works** (2027-01-01, iOS 27 simulator on macOS 27.2.1) | The simplest if your app already has the capability. The simulator writes to the Mac's disk, so tapes land next to the test as usual: see below |
+| **A small macOS app with the capability** | **Works** (2026-11-23, macOS 27.2.1, development signing) | For a package with no iOS app of its own: see below |
+
+## Recording from your iOS app's tests, in the simulator
+
+Verified 2027-01-01 with an app that already had the capability: four structured requests recorded,
+replayed, and asked again with `Drift.check` (4 of 4 unchanged).
+
+1. Open the cassette in `.replay` unless you are recording. In `.auto`, a missing tape would call
+   PCC, and in an unsigned build that traps instead of throwing:
+
+   ```swift
+   let recording = ProcessInfo.processInfo.environment["ASSAY_CASSETTE"] == "record"
+   let cassette = try Cassette(
+       "coach-cloud",
+       mode: recording ? .record : .replay,
+       recording: PrivateCloudComputeLanguageModel()
+   )
+   ```
+
+2. Record with signing on (no `CODE_SIGNING_ALLOWED=NO`), on a Mac with Apple Intelligence:
+
+   ```sh
+   TEST_RUNNER_ASSAY_CASSETTE=record xcodebuild test -scheme MyApp \
+     -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:MyAppTests/CoachTapeTests
+   ```
+
+3. Commit the tapes. Any later run replays them.
+
+If the prompt is localized, its language is part of the request: add `-testLanguage en` (or yours) so
+the tape doesn't depend on the simulator's settings.
 
 ## Recording from a small macOS app
 

@@ -172,7 +172,7 @@ let cassette = try Cassette(
 ### From an Xcode project
 
 The examples here use `swift test`. With `xcodebuild`, environment variables reach the tests only
-with the `TEST_RUNNER_` prefix (not tried with Assay yet):
+with the `TEST_RUNNER_` prefix (recording this way was checked on 2027-01-01, in the simulator):
 
 ```sh
 TEST_RUNNER_ASSAY_CASSETTE=record xcodebuild test -scheme MyApp -destination '…'
@@ -180,7 +180,9 @@ TEST_RUNNER_CI=1 xcodebuild test -scheme MyApp -destination '…'   # in CI: not
 ```
 
 Tapes are read and written next to the test's source file, a path on the Mac. A test on a physical
-iPhone can't reach it: pass `directory:` with a place the test can use.
+iPhone can't reach it: pass `directory:` with a place the test can use. To record Private Cloud
+Compute from your app's tests, see
+[docs/guides/recording-private-cloud-compute.md](docs/guides/recording-private-cloud-compute.md).
 
 ## Apple's Evaluations, in CI
 
