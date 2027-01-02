@@ -1,20 +1,21 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.4.1",
   "interactions" : [
     {
       "key" : "42d6e47fab3ff5d8adb1634b642719459bfb08c8a08b91ae23ddf7ce323b2988",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:16Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:52Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.327,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.308,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -27,6 +28,8 @@
         "prompt" : "What is the capital of France?"
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 69,
         "outputTokens" : 15,
         "text" : "The capital of France is Paris."
       }
@@ -35,16 +38,17 @@
       "key" : "a712f3de110fce190a67626e32d1efe9073f42a23159f986f2f013d6df1e3236",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:17Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:52Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.326,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.324,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -64,6 +68,8 @@
         "prompt" : "And of Italy?"
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 90,
         "outputTokens" : 15,
         "text" : "The capital of Italy is Rome."
       }

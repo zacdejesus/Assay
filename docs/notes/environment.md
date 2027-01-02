@@ -1,15 +1,15 @@
 # Environment
 
-> Checked 2026-11-23. After any OS or Xcode update, follow the [update routine](#update-routine).
+> Checked 2027-01-02. After any OS or Xcode update, follow the [update routine](#update-routine).
 
 | What | Value |
 |---|---|
 | Mac | Apple M4 (Apple Intelligence eligible) |
-| macOS | 27.2.1 (26B131), seen 2026-11-20. Was 27.2 (26B123) on 2026-11-15, 27.0.1 (26A434) on 2026-11-07 and 26.6.2 on 2026-09-22. |
+| macOS | 27.3.1 (26C91), seen 2027-01-02. Was 27.2.1 (26B131) on 2026-11-20, 27.2 (26B123) on 2026-11-15, 27.0.1 (26A434) on 2026-11-07 and 26.6.2 on 2026-09-22. |
 | Xcode | 27.1 (27A9275) |
 | Swift | 6.4 (swiftlang-6.4.0.34.1), SwiftPM 6.4.0-dev |
 | Apple Intelligence | Enabled on this Mac |
-| iOS simulator runtimes | 18.6, 26.2, 26.4, 27.0 (×2), 27.1 |
+| iOS simulator runtimes | 18.6, 26.4, 27.0, 27.1 |
 | SDK used for API checks | `iPhoneSimulator27.1.sdk`, `FoundationModels.swiftinterface` |
 
 ## What runs where
@@ -49,8 +49,9 @@ the tokenizer and the draft model have their own versions.
 | 2026-11-07 | 27.0.1 (26A434) | `...fm_api_generic_3b?variant=generic_sparse_16.1.0.13.103120,0` |
 | 2026-11-15 | 27.2 (26B123) | `...fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0` |
 | 2026-11-20 | 27.2.1 (26B131) | the same (`...16.1000.0.13.103404,0`); tokenizer and draft model also the same |
+| 2027-01-02 | 27.3.1 (26C91) | `...fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0`; tokenizer and draft model also new |
 
-The system and the model changed between the two checks. Nothing was recorded from the first
+The system and the model changed between the first two checks. Nothing was recorded from the first
 model, so how it answered can't be compared any more. Baselines exist from the second one on.
 
 **27.2 → 27.2.1 did not change the model.** All three assets kept their IDs, and the drift
@@ -58,6 +59,12 @@ report asked the 9 recorded requests again: 9 unchanged, 225 output tokens on bo
 An OS update is not always a model update, which is why drift compares `assetIDs` and not the
 build (decision 0006). The routine still has to run after every update: it is the only way to
 know.
+
+**27.2.1 → 27.3.1 changed the model's assets, but none of the recorded answers.** All three asset
+IDs are new. Asked again, the 9 recorded requests came back unchanged (225 output tokens on both
+sides), and so did the 8 of the baseline and the 24 on-device cases of PickTwo
+([report](../../Examples/PickTwo/drift-reports/2027-01-02/ondevice-mac.md)). That is a small set of
+requests, so it doesn't show that the two models are equivalent.
 
 ## Update routine
 

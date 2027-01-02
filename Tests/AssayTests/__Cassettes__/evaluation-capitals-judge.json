@@ -1,20 +1,21 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.4.1",
   "interactions" : [
     {
       "key" : "37a2e3301305ed6b82bf05002f11d1ba0d203d88f85e488876d2a6f8788176c2",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:13Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:48Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 1.188,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 1.212,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -54,6 +55,8 @@
         }
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 268,
         "json" : {
           "Conciseness_rationale" : "The response is a single short sentence, directly answering the question.",
           "Conciseness_value" : "1"
@@ -65,16 +68,17 @@
       "key" : "63efb8ede98eff2187111bd13e1f09b8eebcdcb4f80630ec778cfb0e87b790bb",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:14Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:49Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.838,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.826,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -114,6 +118,8 @@
         }
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 268,
         "json" : {
           "Conciseness_rationale" : "The response is a single short sentence, directly answering the question.",
           "Conciseness_value" : "1"
@@ -125,16 +131,17 @@
       "key" : "4d8691de684c1943f2a28a3ea479ef393add8877ad6a09512d30c01d50d1d413",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:14Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:50Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.826,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.854,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -174,6 +181,8 @@
         }
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 268,
         "json" : {
           "Conciseness_rationale" : "The response is a single short sentence, directly answering the question.",
           "Conciseness_value" : "1"
