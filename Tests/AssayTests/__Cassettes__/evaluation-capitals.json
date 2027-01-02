@@ -1,20 +1,21 @@
 {
-  "assay" : "0.2.0-dev",
+  "assay" : "0.4.1",
   "interactions" : [
     {
       "key" : "42d6e47fab3ff5d8adb1634b642719459bfb08c8a08b91ae23ddf7ce323b2988",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:15Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:50Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.315,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.311,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -27,6 +28,8 @@
         "prompt" : "What is the capital of France?"
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 69,
         "outputTokens" : 15,
         "text" : "The capital of France is Paris."
       }
@@ -35,16 +38,17 @@
       "key" : "ec5491ef482cdebbba6940d250833e796415b7ce0888d2246887c359c62cf553",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:15Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:50Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.272,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.278,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -57,6 +61,8 @@
         "prompt" : "What is the capital of Japan?"
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 69,
         "outputTokens" : 15,
         "text" : "Tokyo is the capital of Japan."
       }
@@ -65,16 +71,17 @@
       "key" : "40a8a50669ab60aa99aba9ac9022025a07a9a2555c7d031dac9a317b03136589",
       "provenance" : {
         "assetIDs" : [
-          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.1000.81614.13.205144,0",
-          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.1000.0.13.103404,0",
-          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.1000.0.13.205140,0"
+          "com.apple.fm.language.instruct_3b.fm_api_generic.draft?variant=generic_sparse_16.2000.81614.13.205404,0",
+          "com.apple.fm.language.instruct_3b.fm_api_generic_3b?variant=generic_sparse_16.2000.0.13.103497,0",
+          "com.apple.fm.language.instruct_3b.tokenizer?variant=generic_sparse_16.2000.0.13.205399,0"
         ],
-        "recordedAt" : "2026-11-16T18:44:15Z",
+        "modelName" : "SystemLanguageModel",
+        "recordedAt" : "2027-01-02T09:16:51Z",
         "sampling" : {
           "mode" : "greedy"
         },
-        "seconds" : 0.271,
-        "systemVersion" : "Version 27.2 (Build 26B123)"
+        "seconds" : 0.275,
+        "systemVersion" : "Version 27.3.1 (Build 26C91)"
       },
       "request" : {
         "history" : [
@@ -87,6 +94,8 @@
         "prompt" : "What is the capital of Peru?"
       },
       "response" : {
+        "cachedInputTokens" : 0,
+        "inputTokens" : 69,
         "outputTokens" : 15,
         "text" : "The capital of Peru is Lima."
       }
